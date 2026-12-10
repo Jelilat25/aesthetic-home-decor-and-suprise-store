@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { CollectionCard } from "@/components/CollectionCard";
 import { collections, getNewProducts, products } from "@/data/products";
 import { Button } from "@/components/ui/button";
+import { SocialIcons } from "@/components/SocialIcons";
 import { brand, homeContent as c } from "@/content/siteContent";
 
 const Index = () => {
@@ -325,6 +326,8 @@ const Index = () => {
             <p className="text-muted-foreground max-w-md mx-auto">
               {c.instagram.text}
             </p>
+            {/* Social icons — edit links in socialLinks (src/content/siteContent.ts) */}
+            <SocialIcons className="justify-center mt-6" />
           </motion.div>
 
           {/* Instagram Grid */}

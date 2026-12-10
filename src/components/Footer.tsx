@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { collections } from "@/data/products";
 // All footer words, links and contact details are edited in src/content/siteContent.ts
+import { SocialIcons, isFilled } from "@/components/SocialIcons";
 import { brand, footerContent } from "@/content/siteContent";
 
 export const Footer = () => {
@@ -120,12 +121,28 @@ export const Footer = () => {
                   {brand.email}
                 </a>
               </li>
+              {isFilled(brand.phone) && (
+                <li>
+                  <a href={`tel:${brand.phone.replace(/[^+\d]/g, "")}`} className="text-sm text-background/60 hover:text-background transition-colors duration-300">
+                    {brand.phone}
+                  </a>
+                </li>
+              )}
+              {isFilled(brand.address) && (
+                <li>
+                  <p className="text-sm text-background/60 leading-relaxed whitespace-pre-line">{brand.address}</p>
+                </li>
+              )}
               <li>
                 <p className="text-sm text-background/40 leading-relaxed">
                   {brand.openingHours}
                 </p>
               </li>
             </ul>
+            <h4 className="text-[11px] font-semibold tracking-[0.25em] uppercase text-background/40 mt-8 mb-4">
+              {footerContent.socialTitle}
+            </h4>
+            <SocialIcons tone="inverse" />
           </div>
         </div>
       </div>

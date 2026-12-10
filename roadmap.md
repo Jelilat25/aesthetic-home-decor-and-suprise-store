@@ -5,4 +5,6 @@
 - [x] Allow search and AI crawlers and publish an AI-readable llms.txt guide.
 - [x] Keep cart, checkout and missing pages out of search results.
 - [x] Point search listings at the published address https://jelilat25.github.io (written once in src/content/siteContent.ts).
+- [x] Social icons (Follow Us, footer, Contact) and Contact Us page with Formspree form.
+- [ ] Fill in Formspree link, phone, address, TikTok/Facebook/LinkedIn/YouTube/WhatsApp links — waiting on owner.
 - [ ] Add Statcounter visitor tracking — placeholder is in place at src/lib/visitorTracking.ts; waiting for the project number and security code to paste in.

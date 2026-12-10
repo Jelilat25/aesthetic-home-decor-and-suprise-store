@@ -43,7 +43,7 @@ export const Seo = () => {
     const productMatch = pathname.match(/^\/product\/([^/]+)$/);
     const product = productMatch ? getProductBySlug(decodeURIComponent(productMatch[1])) : undefined;
     const isPrivatePage = pathname === "/cart" || pathname === "/checkout";
-    const isNotFound = pathname !== "/" && pathname !== "/products" && pathname !== "/about" && !product && !isPrivatePage;
+    const isNotFound = pathname !== "/" && pathname !== "/products" && pathname !== "/about" && pathname !== "/contact" && !product && !isPrivatePage;
 
     let title = `${SITE_NAME} — Curated Home Decor & Lifestyle Pieces`;
     let description = DEFAULT_DESCRIPTION;
@@ -54,6 +54,9 @@ export const Seo = () => {
     } else if (pathname === "/about") {
       title = `Our Story | ${SITE_NAME}`;
       description = "Discover the philosophy, craftsmanship and slow-living values behind Jelilat Decor's curated home collection.";
+    } else if (pathname === "/contact") {
+      title = `Contact Us | ${SITE_NAME}`;
+      description = "Get in touch with Jelilat Decor — send a message, call, or find us on social media.";
     } else if (product) {
       title = `${product.name} | ${SITE_NAME}`;
       description = product.description;

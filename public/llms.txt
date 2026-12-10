@@ -13,6 +13,7 @@ The public website address is https://jelilat25.github.io — all relative addre
 - [Home](/): Store introduction, featured collection, latest products and brand philosophy.
 - [Shop All](/products): Complete public product catalog with collection, material, price and availability filters.
 - [About](/about): Jelilat Decor's story, sourcing approach and values.
+- [Contact Us](/contact): Contact form, phone, email, address and social media links.
 - [Lighting](/products?collection=lighting): Handcrafted pendant lights and table lamps.
 - [Ceramics](/products?collection=ceramics): Hand-thrown vessels and serving bowls.
 - [Furniture](/products?collection=furniture): Solid wood tables and hand-woven chairs.

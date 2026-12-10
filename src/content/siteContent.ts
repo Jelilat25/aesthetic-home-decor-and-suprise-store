@@ -55,6 +55,65 @@ export const brand = {
   openingHours: "Mon–Fri, 9am–6pm CET",
   instagramHandle: "@jelilat_ao",
   instagramUrl: "https://www.instagram.com/jelilat_ao",
+
+  // Phone number shown in the footer and on the Contact page.
+  // Write it the way people should read it, e.g. "+234 801 234 5678"
+  phone: "to be added",
+  // Your address (shown in the footer and on the Contact page)
+  address: "to be added",
+};
+
+/* -----------------------------------------------------------------------------
+ *  SOCIAL MEDIA — icons shown in "Follow Us" (home page), the footer and
+ *  the Contact page.
+ *  HOW TO EDIT: paste your page link between the quotes after url:.
+ *   - Any link left as "to be added" is HIDDEN automatically, so no broken icons.
+ *   - WhatsApp link format: "https://wa.me/2348012345678"
+ *     (your number with country code, no +, spaces or dashes)
+ *   - Do not change the "platform" words — they choose the logo.
+ *   - Change the order by moving lines up or down.
+ * --------------------------------------------------------------------------- */
+export const socialLinks: {
+  platform: "instagram" | "tiktok" | "facebook" | "linkedin" | "youtube" | "whatsapp";
+  label: string;
+  url: string;
+}[] = [
+  { platform: "instagram", label: "Instagram", url: "https://www.instagram.com/jelilat_ao" },
+  { platform: "tiktok", label: "TikTok", url: "to be added" },
+  { platform: "facebook", label: "Facebook", url: "to be added" },
+  { platform: "linkedin", label: "LinkedIn", url: "to be added" },
+  { platform: "youtube", label: "YouTube", url: "to be added" },
+  { platform: "whatsapp", label: "WhatsApp", url: "to be added" },
+];
+
+/* -----------------------------------------------------------------------------
+ *  CONTACT US PAGE (/contact)
+ * --------------------------------------------------------------------------- */
+export const contactContent = {
+  /* FORMSPREE — where form messages are sent.
+   * 1. Sign in at formspree.io and create a form.
+   * 2. Copy its link (looks like "https://formspree.io/f/abcd1234").
+   * 3. Paste it between the quotes below and save.
+   * While it says "to be added", the form shows a note and sends nothing. */
+  formspreeUrl: "to be added",
+
+  smallTitle: "Contact Us",
+  title: "Let's Talk",
+  text: "Questions about a piece, an order, or a custom request? Send us a message and we'll reply as soon as we can.",
+  detailsTitle: "Reach Us Directly",
+  socialTitle: "Follow Us",
+  form: {
+    nameLabel: "Name",
+    emailLabel: "Email",
+    phoneLabel: "Phone number",
+    messageLabel: "Message",
+    buttonText: "Send Message",
+    sendingText: "Sending…",
+    successTitle: "Message sent",
+    successText: "Thank you — we'll be in touch soon.",
+    errorText: "Something went wrong. Please try again or email us directly.",
+    notReadyText: "The contact form isn't connected yet. Please email us directly for now.",
+  },
 };
 
 /* -----------------------------------------------------------------------------
@@ -66,6 +125,7 @@ export const headerContent = {
   links: [
     { to: "/products", label: "Shop All" },
     { to: "/about", label: "About" },
+    { to: "/contact", label: "Contact" },
   ],
   // Extra link only shown in the phone menu
   mobileExtraLinks: [{ to: "/cart", label: "Shopping Bag" }],
@@ -83,6 +143,7 @@ export const footerContent = {
   exploreLinks: [
     { to: "/products", label: "Shop All" },
     { to: "/about", label: "Our Story" },
+    { to: "/contact", label: "Contact Us" },
     { to: "/cart", label: "Shopping Bag" },
   ],
   supportTitle: "Support",
@@ -93,6 +154,7 @@ export const footerContent = {
     { href: "#", label: "FAQ" },
   ],
   contactTitle: "Contact",
+  socialTitle: "Follow Us", // Heading above the social icons in the footer
   copyright: "All rights reserved.", // The year and store name are added automatically
   legalLinks: [
     { href: "#", label: "Privacy Policy" },

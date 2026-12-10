@@ -31,6 +31,7 @@ const searchDiscoveryFiles = (): Plugin => {
         "/",
         "/products",
         "/about",
+        "/contact",
         ...products.map((product) => `/product/${product.slug}`),
       ];
 
