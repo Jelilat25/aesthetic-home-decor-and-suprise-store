@@ -1,0 +1,7 @@
+# Current tasks
+
+- [x] Add search-friendly page titles, descriptions, canonical links and structured data.
+- [x] Generate a GitHub Pages sitemap containing all public products.
+- [x] Allow search and AI crawlers and publish an AI-readable llms.txt guide.
+- [x] Keep cart, checkout and missing pages out of search results.
+- [ ] Add Statcounter visitor tracking — waiting for the user's Statcounter tracking code.

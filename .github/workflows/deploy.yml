@@ -30,6 +30,9 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Used for canonical links and sitemap.xml. For a custom domain, add a
+          # repository variable named SITE_URL containing the full homepage URL.
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
       # Lets page refreshes / shared links to inner pages work on GitHub Pages
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
