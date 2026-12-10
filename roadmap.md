@@ -6,5 +6,7 @@
 - [x] Keep cart, checkout and missing pages out of search results.
 - [x] Point search listings at the published address https://jelilat25.github.io (written once in src/content/siteContent.ts).
 - [x] Social icons (Follow Us, footer, Contact) and Contact Us page with Formspree form.
-- [ ] Fill in Formspree link, phone, address, TikTok/Facebook/LinkedIn/YouTube/WhatsApp links — waiting on owner.
+- [x] Formspree link, phone number, Instagram, TikTok, LinkedIn and WhatsApp links.
+- [ ] Add Facebook and YouTube page links — owner will add them in src/content/siteContent.ts.
+- [ ] Replace the placeholder address "Lagos, Nigeria" with the full street address.
 - [ ] Add Statcounter visitor tracking — placeholder is in place at src/lib/visitorTracking.ts; waiting for the project number and security code to paste in.

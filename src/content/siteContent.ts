@@ -80,9 +80,9 @@ export const socialLinks: {
   url: string;
 }[] = [
   { platform: "instagram", label: "Instagram", url: "https://www.instagram.com/jelilat_ao" },
-  { platform: "tiktok", label: "TikTok", url: "to be added" },
+  { platform: "tiktok", label: "TikTok", url: "https://www.tiktok.com/@jelilat_ao" },
   { platform: "facebook", label: "Facebook", url: "to be added" },
-  { platform: "linkedin", label: "LinkedIn", url: "to be added" },
+  { platform: "linkedin", label: "LinkedIn", url: "https://www.linkedin.com/in/jelilat" },
   { platform: "youtube", label: "YouTube", url: "to be added" },
   { platform: "whatsapp", label: "WhatsApp", url: "https://wa.me/2349075860492" },
 ];
