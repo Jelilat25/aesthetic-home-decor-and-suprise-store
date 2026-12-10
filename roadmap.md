@@ -4,4 +4,4 @@
 - [x] Generate a GitHub Pages sitemap containing all public products.
 - [x] Allow search and AI crawlers and publish an AI-readable llms.txt guide.
 - [x] Keep cart, checkout and missing pages out of search results.
-- [ ] Add Statcounter visitor tracking — waiting for the user's Statcounter tracking code.
+- [ ] Add Statcounter visitor tracking — placeholder is in place at src/lib/visitorTracking.ts; waiting for the project number and security code to paste in.
