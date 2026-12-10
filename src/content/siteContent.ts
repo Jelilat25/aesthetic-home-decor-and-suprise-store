@@ -58,9 +58,10 @@ export const brand = {
 
   // Phone number shown in the footer and on the Contact page.
   // Write it the way people should read it, e.g. "+234 801 234 5678"
-  phone: "to be added",
+  phone: "+234 907 586 0492",
   // Your address (shown in the footer and on the Contact page)
-  address: "to be added",
+  // PLACEHOLDER — replace with your full street address when you have one.
+  address: "Lagos, Nigeria",
 };
 
 /* -----------------------------------------------------------------------------
@@ -83,7 +84,7 @@ export const socialLinks: {
   { platform: "facebook", label: "Facebook", url: "to be added" },
   { platform: "linkedin", label: "LinkedIn", url: "to be added" },
   { platform: "youtube", label: "YouTube", url: "to be added" },
-  { platform: "whatsapp", label: "WhatsApp", url: "to be added" },
+  { platform: "whatsapp", label: "WhatsApp", url: "https://wa.me/2349075860492" },
 ];
 
 /* -----------------------------------------------------------------------------
