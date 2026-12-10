@@ -5,6 +5,8 @@ import { getProductBySlug } from "@/data/products";
 
 const SITE_NAME = brand.name;
 const DEFAULT_DESCRIPTION = homeContent.hero.text;
+// The public address is written once, in src/content/siteContent.ts (brand.siteUrl).
+const SITE_ADDRESS = brand.siteUrl.replace(/\/+$/, "");
 
 const setMeta = (selector: string, attribute: "name" | "property", key: string, content: string) => {
   let element = document.head.querySelector<HTMLMetaElement>(selector);
@@ -37,7 +39,7 @@ export const Seo = () => {
 
   useEffect(() => {
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-    const canonicalUrl = `${window.location.origin}${base}${pathname === "/" ? "/" : pathname}`;
+    const canonicalUrl = `${SITE_ADDRESS}${base}${pathname === "/" ? "/" : pathname}`;
     const productMatch = pathname.match(/^\/product\/([^/]+)$/);
     const product = productMatch ? getProductBySlug(decodeURIComponent(productMatch[1])) : undefined;
     const isPrivatePage = pathname === "/cart" || pathname === "/checkout";
@@ -94,9 +96,9 @@ export const Seo = () => {
       },
       {
         "@type": "WebSite",
-        "@id": `${window.location.origin}${base}/#website`,
+        "@id": `${SITE_ADDRESS}${base}/#website`,
         name: SITE_NAME,
-        url: `${window.location.origin}${base}/`,
+        url: `${SITE_ADDRESS}${base}/`,
         inLanguage: "en",
       },
     ];

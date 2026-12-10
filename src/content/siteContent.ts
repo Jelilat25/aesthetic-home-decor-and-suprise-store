@@ -25,6 +25,31 @@
  * --------------------------------------------------------------------------- */
 export const brand = {
   name: "Jelilat Decor", // Logo text in the top bar and footer
+
+  /* ---------------------------------------------------------------------------
+   *  YOUR WEBSITE ADDRESS — edit this ONE line whenever the address changes
+   * -------------------------------------------------------------------------
+   *  What it is used for:
+   *   - the "canonical" link on every page (tells Google which address is the
+   *     real one, so your pages are not counted as duplicates)
+   *   - the preview card people see when they share a link on social media
+   *   - the sitemap.xml and robots.txt files search engines read
+   *
+   *  CHANGE IT WHEN:
+   *   - you buy your own domain (e.g. https://jelilatdecor.com)
+   *   - your GitHub Pages address changes (new username or new repository name)
+   *   - the site ever moves into a sub-folder of the address
+   *
+   *  RULES: keep the "https://", keep the quote marks, and do NOT put a slash
+   *  "/" at the end. Nothing else needs editing — the sitemap and every page
+   *  pick the new address up by themselves at the next publish.
+   *
+   *  NOTE: your repository is named jelilat25.github.io, so GitHub serves the
+   *  site from the root of the address (no /repo-name/ after it). The deploy
+   *  workflow works that out on its own — you never have to change a folder.
+   * ------------------------------------------------------------------------- */
+  siteUrl: "https://jelilat25.github.io",
+
   tagline: "Curated home objects and lifestyle pieces for considered living.",
   email: "hello@maison.com", // Used by every "Get in Touch" / contact link
   openingHours: "Mon–Fri, 9am–6pm CET",

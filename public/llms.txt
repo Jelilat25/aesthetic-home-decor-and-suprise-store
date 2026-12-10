@@ -6,6 +6,8 @@ Jelilat Decor is an independent home-decor store focused on craftsmanship, natur
 
 Product prices are displayed on the individual product pages. The shopping bag and checkout are private customer flows and are intentionally not listed here.
 
+The public website address is https://jelilat25.github.io — all relative addresses below are under it.
+
 ## Pages
 
 - [Home](/): Store introduction, featured collection, latest products and brand philosophy.

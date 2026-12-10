@@ -5,11 +5,14 @@ import { readFileSync, writeFileSync } from "fs";
 import { componentTagger } from "lovable-tagger";
 import type { Plugin } from "vite";
 import { products } from "./src/data/products";
+import { brand } from "./src/content/siteContent";
 import { addSitemapToRobots, createSitemap } from "./src/lib/discovery";
 
 /**
  * Creates sitemap.xml during the GitHub Pages build and adds its address to
- * robots.txt. SITE_URL is supplied automatically by .github/workflows/deploy.yml.
+ * robots.txt. The website address comes from brand.siteUrl in
+ * src/content/siteContent.ts (one line, edited there), and a SITE_URL
+ * environment variable overrides it if one is ever set.
  * New product pages are included automatically from src/data/products.ts.
  */
 const searchDiscoveryFiles = (): Plugin => {
@@ -21,7 +24,7 @@ const searchDiscoveryFiles = (): Plugin => {
       outputDirectory = config.build.outDir;
     },
     closeBundle() {
-      const siteUrl = process.env.SITE_URL?.replace(/\/+$/, "");
+      const siteUrl = (process.env.SITE_URL || brand.siteUrl).replace(/\/+$/, "");
       if (!siteUrl) return;
 
       const publicPaths = [
