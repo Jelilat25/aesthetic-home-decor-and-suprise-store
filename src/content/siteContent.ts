@@ -51,10 +51,10 @@ export const brand = {
   siteUrl: "https://jelilat25.github.io",
 
   tagline: "Curated home objects and lifestyle pieces for considered living.",
-  email: "hello@maison.com", // Used by every "Get in Touch" / contact link
+  email: "jelilatoluwatosinabdullateef25@gmail.com", // Used by every "Get in Touch" / contact link
   openingHours: "Mon–Fri, 9am–6pm CET",
-  instagramHandle: "@maisonhome",
-  instagramUrl: "https://instagram.com",
+  instagramHandle: "@jelilat_ao",
+  instagramUrl: "https://www.instagram.com/jelilat_ao",
 };
 
 /* -----------------------------------------------------------------------------
@@ -202,7 +202,7 @@ export const aboutContent = {
       titleLine1: "A Personal Quest",
       titleLine2Italic: "for Meaning",
       paragraphs: [
-        "Maison began as a personal quest—a search for objects that felt meaningful in an age of disposable everything. After years of collecting and curating, we opened our doors to share these discoveries with others who value craftsmanship over convenience.",
+        "Jelilat Decor began as a personal quest—a search for objects that felt meaningful in an age of disposable everything. After years of collecting and curating, we opened our doors to share these discoveries with others who value craftsmanship over convenience.",
         "What started as a small collection has grown into a carefully edited selection of home goods and lifestyle pieces, each chosen for its ability to bring warmth, texture, and intention to the spaces we inhabit.",
       ],
       image: "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=1200&q=80",
