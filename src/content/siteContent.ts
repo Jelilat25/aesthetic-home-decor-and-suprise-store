@@ -24,7 +24,7 @@
  *  BRAND — your store name and contact details (used in many places)
  * --------------------------------------------------------------------------- */
 export const brand = {
-  name: "Maison", // Logo text in the top bar and footer
+  name: "Jelilat Decor", // Logo text in the top bar and footer
   tagline: "Curated home objects and lifestyle pieces for considered living.",
   email: "hello@maison.com", // Used by every "Get in Touch" / contact link
   openingHours: "Mon–Fri, 9am–6pm CET",
