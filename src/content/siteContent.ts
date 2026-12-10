@@ -81,9 +81,9 @@ export const socialLinks: {
 }[] = [
   { platform: "instagram", label: "Instagram", url: "https://www.instagram.com/jelilat_ao" },
   { platform: "tiktok", label: "TikTok", url: "https://www.tiktok.com/@jelilat_ao" },
-  { platform: "facebook", label: "Facebook", url: "to be added" },
+  { platform: "facebook", label: "Facebook", url: "https://www.facebook.com/jelilatoluwatosin.abdullateef" },
   { platform: "linkedin", label: "LinkedIn", url: "https://www.linkedin.com/in/jelilat" },
-  { platform: "youtube", label: "YouTube", url: "to be added" },
+  { platform: "youtube", label: "YouTube", url: "https://www.youtube.com/@JelilatDataInsights" },
   { platform: "whatsapp", label: "WhatsApp", url: "https://wa.me/2349075860492" },
 ];
 
@@ -113,7 +113,7 @@ export const contactContent = {
     successTitle: "Message sent",
     successText: "Thank you — we'll be in touch soon.",
     errorText: "Something went wrong. Please try again or email us directly.",
-    notReadyText: "The contact form isn't connected yet. Please email us directly for now.",
+    notReadyText: "The contact isn't connected yet. Please email us directly for now.",
   },
 };
 
