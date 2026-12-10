@@ -95,7 +95,7 @@ export const contactContent = {
    * 2. Copy its link (looks like "https://formspree.io/f/abcd1234").
    * 3. Paste it between the quotes below and save.
    * While it says "to be added", the form shows a note and sends nothing. */
-  formspreeUrl: "to be added",
+  formspreeUrl: "https://formspree.io/f/mnpvjkpb",
 
   smallTitle: "Contact Us",
   title: "Let's Talk",
