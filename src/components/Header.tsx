@@ -19,6 +19,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+// Menu words and store name are edited in src/content/siteContent.ts
+import { brand, headerContent } from "@/content/siteContent";
 
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -49,7 +51,7 @@ export const Header = () => {
             to="/"
             className="font-serif text-2xl md:text-3xl tracking-tight text-foreground hover:text-primary transition-colors duration-300"
           >
-            Maison
+            {brand.name}
           </Link>
 
           {/* Desktop Navigation */}
@@ -58,7 +60,7 @@ export const Header = () => {
               <NavigationMenuList>
                 <NavigationMenuItem>
                   <NavigationMenuTrigger className="bg-transparent text-xs font-medium tracking-[0.15em] uppercase text-muted-foreground hover:text-foreground">
-                    Collections
+                    {headerContent.collectionsLabel}
                   </NavigationMenuTrigger>
                   <NavigationMenuContent>
                     <ul className="grid w-[400px] gap-1 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
@@ -87,19 +89,15 @@ export const Header = () => {
               </NavigationMenuList>
             </NavigationMenu>
 
-            <Link
-              to="/products"
-              className="text-xs font-medium tracking-[0.15em] uppercase text-muted-foreground hover:text-foreground transition-colors duration-300 link-underline"
-            >
-              Shop All
-            </Link>
-
-            <Link
-              to="/about"
-              className="text-xs font-medium tracking-[0.15em] uppercase text-muted-foreground hover:text-foreground transition-colors duration-300 link-underline"
-            >
-              About
-            </Link>
+            {headerContent.links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="text-xs font-medium tracking-[0.15em] uppercase text-muted-foreground hover:text-foreground transition-colors duration-300 link-underline"
+              >
+                {link.label}
+              </Link>
+            ))}
           </div>
 
           {/* Right side actions */}
@@ -125,7 +123,7 @@ export const Header = () => {
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-xs">
                 {items.length === 0 ? (
-                  <p className="text-sm">Your wishlist is empty</p>
+                  <p className="text-sm">{headerContent.wishlistEmpty}</p>
                 ) : (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">{items.length} saved {items.length === 1 ? 'item' : 'items'}</p>
@@ -192,7 +190,7 @@ export const Header = () => {
               <div className="py-8 space-y-6">
                 <div className="space-y-1">
                   <p className="text-[10px] font-semibold tracking-[0.3em] uppercase text-muted-foreground/50 px-2 mb-3">
-                    Collections
+                    {headerContent.collectionsLabel}
                   </p>
                   {collections.slice(0, 6).map((collection, i) => (
                     <motion.div
@@ -212,11 +210,7 @@ export const Header = () => {
                   ))}
                 </div>
                 <div className="pt-6 border-t border-border space-y-1">
-                  {[
-                    { to: "/products", label: "Shop All" },
-                    { to: "/about", label: "About" },
-                    { to: "/cart", label: "Shopping Bag" },
-                  ].map((link, i) => (
+                  {[...headerContent.links, ...headerContent.mobileExtraLinks].map((link, i) => (
                     <motion.div
                       key={link.to}
                       initial={{ opacity: 0, x: -10 }}

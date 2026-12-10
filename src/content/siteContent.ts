@@ -1,0 +1,237 @@
+/* =============================================================================
+ *  SITE CONTENT — EDIT YOUR WEBSITE HERE
+ * =============================================================================
+ *  Almost every word and photo on the website lives in this one file.
+ *
+ *  HOW TO EDIT
+ *  1. Change only the text between the quotes "like this".
+ *     Keep the quotes, commas and brackets exactly where they are.
+ *  2. To change a PHOTO, replace the web address (https://...) with a new one.
+ *     Tip: put your own photo in the "public" folder (e.g. public/hero.jpg)
+ *     and write "/hero.jpg" here instead of the web address.
+ *  3. Lists in [ square brackets ] can grow or shrink: copy one { ... },
+ *     paste it after a comma, and change its words.
+ *  4. Save the file — the website updates by itself.
+ *
+ *  WHERE ELSE TO EDIT
+ *  - Products & collections (names, prices, photos):  src/data/products.ts
+ *  - Colors and fonts:                                 src/index.css (top of file)
+ *  - Browser tab title / link preview text:            index.html
+ *  - Turning whole sections on/off:                    "show" switches below
+ * ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+ *  BRAND — your store name and contact details (used in many places)
+ * --------------------------------------------------------------------------- */
+export const brand = {
+  name: "Maison", // Logo text in the top bar and footer
+  tagline: "Curated home objects and lifestyle pieces for considered living.",
+  email: "hello@maison.com", // Used by every "Get in Touch" / contact link
+  openingHours: "Mon–Fri, 9am–6pm CET",
+  instagramHandle: "@maisonhome",
+  instagramUrl: "https://instagram.com",
+};
+
+/* -----------------------------------------------------------------------------
+ *  TOP MENU (header)
+ * --------------------------------------------------------------------------- */
+export const headerContent = {
+  collectionsLabel: "Collections",
+  // Links shown in the top menu. "to" is the page address — leave it as is.
+  links: [
+    { to: "/products", label: "Shop All" },
+    { to: "/about", label: "About" },
+  ],
+  // Extra link only shown in the phone menu
+  mobileExtraLinks: [{ to: "/cart", label: "Shopping Bag" }],
+  wishlistEmpty: "Your wishlist is empty",
+};
+
+/* -----------------------------------------------------------------------------
+ *  FOOTER (bottom of every page)
+ * --------------------------------------------------------------------------- */
+export const footerContent = {
+  newsletterTitle: "Stay Connected",
+  newsletterPlaceholder: "Your email",
+  collectionsTitle: "Collections",
+  exploreTitle: "Explore",
+  exploreLinks: [
+    { to: "/products", label: "Shop All" },
+    { to: "/about", label: "Our Story" },
+    { to: "/cart", label: "Shopping Bag" },
+  ],
+  supportTitle: "Support",
+  // "href" can be any web address, or "#" if the page doesn't exist yet
+  supportLinks: [
+    { href: "#", label: "Shipping & Returns" },
+    { href: "#", label: "Care Guide" },
+    { href: "#", label: "FAQ" },
+  ],
+  contactTitle: "Contact",
+  copyright: "All rights reserved.", // The year and store name are added automatically
+  legalLinks: [
+    { href: "#", label: "Privacy Policy" },
+    { href: "#", label: "Terms of Service" },
+    { href: "#", label: "Cookie Policy" },
+  ],
+};
+
+/* -----------------------------------------------------------------------------
+ *  HOME PAGE — sections appear top to bottom in this order
+ *  Set show: false to hide a section completely.
+ * --------------------------------------------------------------------------- */
+export const homeContent = {
+  // 1. Big photo at the very top
+  hero: {
+    show: true,
+    image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=80",
+    imageAlt: "Curated home lifestyle",
+    smallTitle: "Curated for Considered Living",
+    titleLine1: "Objects of",
+    titleLine2Italic: "Quiet Beauty",
+    text: "Handcrafted home goods and lifestyle pieces designed to bring warmth and intention to everyday moments.",
+    buttonText: "Shop Now",
+    buttonLink: "/products",
+    scrollLabel: "Scroll",
+  },
+
+  // 2. One highlighted collection (photo + text)
+  featuredCollection: {
+    show: true,
+    // Must match a collection "id" in src/data/products.ts (e.g. "lighting", "ceramics")
+    collectionId: "lighting",
+    smallTitle: "Featured Collection",
+    text: "Discover sculptural forms that cast warmth and shadow, designed to transform any space into a sanctuary of light.",
+    buttonPrefix: "Shop", // Button reads e.g. "Shop Lighting"
+  },
+
+  // 3. Row of newest products (taken from src/data/products.ts)
+  latestProducts: {
+    show: true,
+    smallTitle: "Just Arrived",
+    title: "Latest Products",
+    howMany: 4,
+    viewAllText: "View All",
+    viewAllMobileText: "View All Products",
+  },
+
+  // 4. Grid of collection photos (first 6 collections in products.ts)
+  collections: {
+    show: true,
+    smallTitle: "Browse By",
+    title: "Collections",
+  },
+
+  // 5. Short "about us" block
+  about: {
+    show: true,
+    smallTitle: "About Us",
+    headline: "We believe in the beauty of slow living—in objects made with care, materials that age gracefully, and spaces that invite",
+    headlineItalicEnd: "pause.",
+    text: "Every piece in our collection is selected for its material integrity, its maker's story, and its ability to endure beautifully. We work with artisans who share our commitment to craft and sustainability.",
+    buttonText: "Read Our Story",
+  },
+
+  // 6. Instagram photo strip (add or remove photo addresses freely)
+  instagram: {
+    show: true,
+    smallTitle: "Follow Us",
+    text: "Join our community and get inspired by curated spaces and behind-the-scenes moments.",
+    images: [
+      "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=400&q=80",
+      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=400&q=80",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&q=80",
+      "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80",
+      "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&q=80",
+      "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=400&q=80",
+    ],
+  },
+};
+
+/* -----------------------------------------------------------------------------
+ *  ABOUT PAGE — sections appear top to bottom in this order
+ * --------------------------------------------------------------------------- */
+export const aboutContent = {
+  hero: {
+    show: true,
+    image: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1920&q=80",
+    imageAlt: "Artisan workshop",
+    smallTitle: "Our Story",
+    titleLine1: "Curating Beauty",
+    titleLine2Italic: "for Living",
+    text: "Objects made with care, materials that age gracefully, and spaces that invite pause.",
+  },
+
+  philosophy: {
+    show: true,
+    smallTitle: "Our Philosophy",
+    text: "We believe that the objects we surround ourselves with should tell stories, age beautifully, and bring quiet",
+    italicEnd: "joy",
+    textEnd: " to everyday moments.",
+  },
+
+  // Two photo + text blocks. Each "paragraphs" list can hold as many paragraphs as you like.
+  storyBlocks: [
+    {
+      smallTitle: "The Beginning",
+      titleLine1: "A Personal Quest",
+      titleLine2Italic: "for Meaning",
+      paragraphs: [
+        "Maison began as a personal quest—a search for objects that felt meaningful in an age of disposable everything. After years of collecting and curating, we opened our doors to share these discoveries with others who value craftsmanship over convenience.",
+        "What started as a small collection has grown into a carefully edited selection of home goods and lifestyle pieces, each chosen for its ability to bring warmth, texture, and intention to the spaces we inhabit.",
+      ],
+      image: "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=1200&q=80",
+      imageAlt: "Living space",
+    },
+    {
+      smallTitle: "Our Approach",
+      titleLine1: "From Workshop",
+      titleLine2Italic: "to Home",
+      paragraphs: [
+        "Every piece in our collection passes through our hands before reaching yours. We visit workshops, meet makers, and learn the stories behind each object. This personal connection ensures that what we offer isn't just beautiful—it's honest.",
+        "We prioritize natural materials, traditional techniques, and makers who share our values. Whether it's a hand-thrown ceramic vessel or a solid oak table built to last generations, we believe in objects that get better with time, not worse.",
+      ],
+      image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&q=80",
+      imageAlt: "Artisan hands at work",
+    },
+  ],
+
+  // Wide photo with a quote between the two story blocks
+  quoteBanner: {
+    show: true,
+    image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1920&q=80",
+    imageAlt: "Workshop detail",
+    before: "\u201CBeauty lies in the",
+    italic: "imperfection",
+    after: "of things made by hand\u201D",
+  },
+
+  values: {
+    show: true,
+    smallTitle: "What Guides Us",
+    title: "Our Values",
+    items: [
+      { number: "01", title: "Craftsmanship", description: "We champion the work of skilled hands—artisans who have honed their craft over years, creating objects with care and intention that machines cannot replicate." },
+      { number: "02", title: "Sustainability", description: "We choose natural materials that age gracefully and makers who respect the environment. Quality over quantity means less waste and more meaning." },
+      { number: "03", title: "Slow Living", description: "In a world of constant acceleration, we believe in the beauty of pause. Our objects invite moments of calm and presence in daily life." },
+    ],
+  },
+
+  imageStrip: {
+    show: true,
+    images: [
+      { src: "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=800&q=80", alt: "Handcrafted ceramics" },
+      { src: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80", alt: "Styled living space" },
+      { src: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=800&q=80", alt: "Artisan textiles" },
+    ],
+  },
+
+  contact: {
+    show: true,
+    image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1920&q=80",
+    smallTitle: "Let's Connect",
+    title: "Have a Question?",
+    text: "We're always happy to discuss our pieces, our makers, or help you find exactly what you're looking for.",
+    buttonText: "Get in Touch", // Opens an email to brand.email above
+  },
+};

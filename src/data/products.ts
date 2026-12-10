@@ -1,3 +1,23 @@
+/* =============================================================================
+ *  PRODUCTS & COLLECTIONS — EDIT YOUR SHOP HERE
+ * =============================================================================
+ *  COLLECTIONS (first list): the groups shown in the menu and on the home page.
+ *    id / slug   short name with no spaces (keep them the same as each other)
+ *    name        title shown on the site
+ *    image       photo web address (or "/my-photo.jpg" saved in the public folder)
+ *
+ *  PRODUCTS (second list): every item for sale.
+ *    id          unique number/text for each product
+ *    slug        web address of the product page, lowercase-with-dashes, unique
+ *    collection  must match a collection "id" above
+ *    price       number only, no currency sign (e.g. 120 or 89.5)
+ *    images      list of photo addresses — the first one is the main photo
+ *    new: true   shows the product as "New"; featured: true highlights it
+ *
+ *  To ADD a product: copy one whole { ... }, block, paste it below, change it.
+ *  To REMOVE a product: delete its whole { ... }, block including the comma.
+ * ============================================================================= */
+
 export interface Collection {
   id: string;
   name: string;

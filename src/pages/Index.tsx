@@ -1,3 +1,7 @@
+/* HOME PAGE
+ * To change words, photos or hide a section, edit `homeContent` in
+ * src/content/siteContent.ts — you normally don't need to touch this file.
+ */
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ArrowDown, Instagram } from "lucide-react";
@@ -7,12 +11,14 @@ import { ProductCard } from "@/components/ProductCard";
 import { CollectionCard } from "@/components/CollectionCard";
 import { collections, getNewProducts, products } from "@/data/products";
 import { Button } from "@/components/ui/button";
+import { brand, homeContent as c } from "@/content/siteContent";
 
 const Index = () => {
   const newProducts = getNewProducts();
-  const latestProducts = products.slice(0, 4);
+  const latestProducts = products.slice(0, c.latestProducts.howMany);
   const displayedCollections = collections.slice(0, 6);
-  const featuredCollection = collections[0]; // Lighting
+  const featuredCollection =
+    collections.find((col) => col.id === c.featuredCollection.collectionId) ?? collections[0];
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -21,24 +27,17 @@ const Index = () => {
   const heroImageY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
-  // Instagram placeholder images
-  const instagramImages = [
-    "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=400&q=80",
-    "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=400&q=80",
-    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&q=80",
-    "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80",
-    "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&q=80",
-    "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=400&q=80",
-  ];
+  const instagramImages = c.instagram.images;
 
   return (
     <Layout>
-      {/* Hero Section — Full Viewport */}
+      {/* SECTION 1: Hero — big photo at the top (homeContent.hero) */}
+      {c.hero.show && (
       <section ref={heroRef} className="relative h-[100svh] -mt-16 md:-mt-20 overflow-hidden">
         <motion.div className="absolute inset-0" style={{ y: heroImageY }}>
           <img
-            src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=80"
-            alt="Curated home lifestyle"
+            src={c.hero.image}
+            alt={c.hero.imageAlt}
             className="w-full h-[120%] object-cover animate-ken-burns"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-charcoal/30 via-charcoal/10 to-charcoal/50" />
@@ -60,16 +59,15 @@ const Index = () => {
               transition={{ duration: 0.8, delay: 0.6 }}
               className="text-[11px] font-semibold tracking-[0.3em] uppercase text-white/70 mb-6"
             >
-              Curated for Considered Living
+              {c.hero.smallTitle}
             </motion.p>
             <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl xl:text-9xl text-white mb-8 leading-[0.9] tracking-tight">
-              Objects of
+              {c.hero.titleLine1}
               <br />
-              <span className="italic font-normal">Quiet Beauty</span>
+              <span className="italic font-normal">{c.hero.titleLine2Italic}</span>
             </h1>
             <p className="text-base md:text-lg text-white/80 mb-10 leading-relaxed max-w-lg">
-              Handcrafted home goods and lifestyle pieces designed to bring
-              warmth and intention to everyday moments.
+              {c.hero.text}
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <Button
@@ -77,8 +75,8 @@ const Index = () => {
                 size="lg"
                 className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase btn-premium"
               >
-                <Link to="/products">
-                  Shop Now
+                <Link to={c.hero.buttonLink}>
+                  {c.hero.buttonText}
                   <ArrowRight className="ml-3 w-4 h-4" />
                 </Link>
               </Button>
@@ -92,7 +90,7 @@ const Index = () => {
             transition={{ delay: 1.5 }}
             className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
           >
-            <span className="text-[10px] tracking-[0.3em] uppercase text-white/50">Scroll</span>
+            <span className="text-[10px] tracking-[0.3em] uppercase text-white/50">{c.hero.scrollLabel}</span>
             <motion.div
               animate={{ y: [0, 8, 0] }}
               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
@@ -102,8 +100,10 @@ const Index = () => {
           </motion.div>
         </motion.div>
       </section>
+      )}
 
-      {/* Featured Collection */}
+      {/* SECTION 2: Featured collection (homeContent.featuredCollection) */}
+      {c.featuredCollection.show && (
       <section className="py-20 md:py-28">
         <div className="container-full">
           <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
@@ -130,14 +130,13 @@ const Index = () => {
               className="md:py-12"
             >
               <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-4">
-                Featured Collection
+                {c.featuredCollection.smallTitle}
               </p>
               <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-foreground mb-6 leading-[0.95]">
                 {featuredCollection.name}
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-8 max-w-md">
-                {featuredCollection.description}. Discover sculptural forms that cast warmth and shadow, 
-                designed to transform any space into a sanctuary of light.
+                {featuredCollection.description}. {c.featuredCollection.text}
               </p>
               <Button
                 asChild
@@ -145,7 +144,7 @@ const Index = () => {
                 className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase btn-premium"
               >
                 <Link to={`/products?collection=${featuredCollection.slug}`}>
-                  Shop {featuredCollection.name}
+                  {c.featuredCollection.buttonPrefix} {featuredCollection.name}
                   <ArrowRight className="ml-3 w-4 h-4" />
                 </Link>
               </Button>
@@ -153,8 +152,10 @@ const Index = () => {
           </div>
         </div>
       </section>
+      )}
 
-      {/* Latest Products */}
+      {/* SECTION 3: Latest products (homeContent.latestProducts) */}
+      {c.latestProducts.show && (
       <section className="py-20 md:py-28 bg-linen">
         <div className="container-full">
           <div className="flex items-end justify-between mb-14">
@@ -165,17 +166,17 @@ const Index = () => {
               transition={{ duration: 0.6 }}
             >
               <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-3">
-                Just Arrived
+                {c.latestProducts.smallTitle}
               </p>
               <h2 className="font-serif text-4xl md:text-5xl text-foreground">
-                Latest Products
+                {c.latestProducts.title}
               </h2>
             </motion.div>
             <Link
               to="/products"
               className="hidden md:flex items-center gap-3 text-sm font-medium tracking-[0.1em] uppercase text-muted-foreground hover:text-foreground transition-colors group"
             >
-              View All
+              {c.latestProducts.viewAllText}
               <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
           </div>
@@ -192,13 +193,15 @@ const Index = () => {
               variant="outline"
               className="rounded-none px-8 py-5 text-sm tracking-[0.15em] uppercase"
             >
-              <Link to="/products">View All Products</Link>
+              <Link to="/products">{c.latestProducts.viewAllMobileText}</Link>
             </Button>
           </div>
         </div>
       </section>
+      )}
 
-      {/* Collections Grid */}
+      {/* SECTION 4: Collections grid (homeContent.collections) */}
+      {c.collections.show && (
       <section className="py-24 md:py-32">
         <div className="container-full">
           <motion.div
@@ -209,10 +212,10 @@ const Index = () => {
             className="text-center mb-16"
           >
             <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-3">
-              Browse By
+              {c.collections.smallTitle}
             </p>
             <h2 className="font-serif text-4xl md:text-5xl text-foreground">
-              Collections
+              {c.collections.title}
             </h2>
           </motion.div>
 
@@ -264,8 +267,10 @@ const Index = () => {
           </div>
         </div>
       </section>
+      )}
 
-      {/* About Us Section */}
+      {/* SECTION 5: About us (homeContent.about) */}
+      {c.about.show && (
       <section className="py-24 md:py-32 bg-linen">
         <div className="container-narrow text-center">
           <motion.div
@@ -275,17 +280,14 @@ const Index = () => {
             transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] as const }}
           >
             <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-6">
-              About Us
+              {c.about.smallTitle}
             </p>
             <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl text-foreground leading-[1.3] mb-8">
-              We believe in the beauty of slow living—in objects made with care,
-              materials that age gracefully, and spaces that invite{" "}
-              <span className="italic">pause</span>.
+              {c.about.headline}{" "}
+              <span className="italic">{c.about.headlineItalicEnd}</span>
             </h2>
             <p className="text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-10">
-              Every piece in our collection is selected for its material integrity, 
-              its maker's story, and its ability to endure beautifully. We work with 
-              artisans who share our commitment to craft and sustainability.
+              {c.about.text}
             </p>
             <Button
               asChild
@@ -294,15 +296,17 @@ const Index = () => {
               className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase"
             >
               <Link to="/about">
-                Read Our Story
+                {c.about.buttonText}
                 <ArrowRight className="ml-3 w-4 h-4" />
               </Link>
             </Button>
           </motion.div>
         </div>
       </section>
+      )}
 
-      {/* Follow Us / Instagram Section */}
+      {/* SECTION 6: Instagram strip (homeContent.instagram + brand.instagramHandle) */}
+      {c.instagram.show && (
       <section className="py-20 md:py-28">
         <div className="container-full">
           <motion.div
@@ -313,13 +317,13 @@ const Index = () => {
             className="text-center mb-12"
           >
             <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-3">
-              Follow Us
+              {c.instagram.smallTitle}
             </p>
             <h2 className="font-serif text-3xl md:text-4xl text-foreground mb-4">
-              @maisonhome
+              {brand.instagramHandle}
             </h2>
             <p className="text-muted-foreground max-w-md mx-auto">
-              Join our community and get inspired by curated spaces and behind-the-scenes moments.
+              {c.instagram.text}
             </p>
           </motion.div>
 
@@ -328,7 +332,7 @@ const Index = () => {
             {instagramImages.map((image, index) => (
               <motion.a
                 key={index}
-                href="https://instagram.com"
+                href={brand.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -350,6 +354,7 @@ const Index = () => {
           </div>
         </div>
       </section>
+      )}
     </Layout>
   );
 };

@@ -5,6 +5,8 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  // On GitHub Pages the site lives at /<repo-name>/ — the deploy workflow sets BASE_PATH.
+  base: process.env.BASE_PATH || "/",
   server: {
     host: "::",
     port: 8080,

@@ -4,9 +4,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Premium Boutique Home & Lifestyle Design System
-   Warm Scandinavian-inspired palette with elevated visual language
-*/
+/* =============================================================================
+ *  COLORS & FONTS — EDIT THE LOOK OF YOUR WEBSITE HERE
+ * =============================================================================
+ *  Each color is written as three numbers:  HUE  SATURATION%  LIGHTNESS%
+ *    - HUE: 0 = red, 30 = orange/brown, 60 = yellow, 120 = green,
+ *           200 = blue, 280 = purple, 330 = pink
+ *    - SATURATION: 0% = grey, 100% = very strong color
+ *    - LIGHTNESS: 0% = black, 50% = normal, 100% = white
+ *  Example: change  --primary: 18 45% 45%;  to  --primary: 200 60% 40%;
+ *  and every button and accent turns blue.
+ *  Find any color's numbers by searching "HSL color picker" online.
+ *
+ *  The most useful ones:
+ *    --background   page background
+ *    --foreground   main text color (also footer background)
+ *    --primary      buttons, small titles, accents
+ *    --linen        background of the light "band" sections
+ *    --charcoal     dark tint over photos
+ *  Fonts: change the Google Fonts link on line 1 and the --font-serif /
+ *  --font-sans names below.
+ * ============================================================================= */
 
 @layer base {
   :root {
