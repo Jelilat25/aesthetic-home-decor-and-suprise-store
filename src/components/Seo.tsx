@@ -55,7 +55,7 @@ export const Seo = () => {
       title = `Our Story | ${SITE_NAME}`;
       description = "Discover the philosophy, craftsmanship and slow-living values behind Jelilat Decor's curated home collection.";
     } else if (pathname === "/contact") {
-      title = `Contact Us | ${SITE_NAME}`;
+      title = `Contact & Support | ${SITE_NAME}`;
       description = "Get in touch with Jelilat Decor — send a message, call, or find us on social media.";
     } else if (product) {
       title = `${product.name} | ${SITE_NAME}`;

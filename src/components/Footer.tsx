@@ -96,12 +96,12 @@ export const Footer = () => {
             <ul className="space-y-3">
               {footerContent.supportLinks.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.to}
                     className="text-sm text-background/60 hover:text-background transition-colors duration-300"
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

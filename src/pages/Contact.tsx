@@ -78,7 +78,7 @@ const Contact = () => {
         </div>
 
         <div className="grid gap-14 md:grid-cols-5 max-w-5xl mx-auto">
-          <form onSubmit={onSubmit} noValidate className="md:col-span-3 space-y-5">
+          <form id="contact-form" onSubmit={onSubmit} noValidate className="md:col-span-3 space-y-5 scroll-mt-24">
             {field("name", c.form.nameLabel)}
             {field("email", c.form.emailLabel, "email")}
             {field("phone", c.form.phoneLabel, "tel")}
@@ -94,6 +94,12 @@ const Contact = () => {
           </form>
 
           <aside className="md:col-span-2 space-y-8">
+            <div id="shipping-returns" className="scroll-mt-24 border border-border p-5">
+              <h2 className="text-[11px] font-semibold tracking-[0.25em] uppercase text-muted-foreground mb-4">{c.shippingReturns.title}</h2>
+              <ul className="space-y-2 text-sm list-disc pl-4">
+                {c.shippingReturns.points.map((point) => <li key={point}>{point}</li>)}
+              </ul>
+            </div>
             <div>
               <h2 className="text-[11px] font-semibold tracking-[0.25em] uppercase text-muted-foreground mb-4">{c.detailsTitle}</h2>
               <ul className="space-y-4 text-sm">

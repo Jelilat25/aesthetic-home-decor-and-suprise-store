@@ -98,8 +98,18 @@ export const contactContent = {
    * While it says "to be added", the form shows a note and sends nothing. */
   formspreeUrl: "https://formspree.io/f/mnpvjkpb",
 
-  smallTitle: "Contact Us",
+  smallTitle: "Contact & Support",
   title: "Let's Talk",
+  /* SHIPPING & RETURNS box — shown beside the form. The footer
+   * "Shipping & Returns" link jumps here. Edit the words freely. */
+  shippingReturns: {
+    title: "Shipping & Returns",
+    points: [
+      "Click to fill the contact form and you will get a response in less than 24 hours.",
+      "All products will only be accepted back if they are still as delivered.",
+      "Returns must be requested within three days of delivery.",
+    ],
+  },
   text: "Questions about a piece, an order, or a custom request? Send us a message and we'll reply as soon as we can.",
   detailsTitle: "Reach Us Directly",
   socialTitle: "Follow Us",
@@ -126,7 +136,7 @@ export const headerContent = {
   links: [
     { to: "/products", label: "Shop All" },
     { to: "/about", label: "About" },
-    { to: "/contact", label: "Contact" },
+    { to: "/contact", label: "Contact & Support" },
   ],
   // Extra link only shown in the phone menu
   mobileExtraLinks: [{ to: "/cart", label: "Shopping Bag" }],
@@ -144,15 +154,15 @@ export const footerContent = {
   exploreLinks: [
     { to: "/products", label: "Shop All" },
     { to: "/about", label: "Our Story" },
-    { to: "/contact", label: "Contact Us" },
+    { to: "/contact", label: "Contact & Support" },
     { to: "/cart", label: "Shopping Bag" },
   ],
   supportTitle: "Support",
-  // "href" can be any web address, or "#" if the page doesn't exist yet
+  // "to" is the page on this site the link opens. "#..." jumps to a section on that page.
   supportLinks: [
-    { href: "#", label: "Shipping & Returns" },
-    { href: "#", label: "Care Guide" },
-    { href: "#", label: "FAQ" },
+    { to: "/contact#shipping-returns", label: "Shipping & Returns" },
+    { to: "/contact#contact-form", label: "Care Guide" },
+    { to: "/about#faq", label: "FAQ" },
   ],
   contactTitle: "Contact",
   socialTitle: "Follow Us", // Heading above the social icons in the footer
@@ -294,14 +304,22 @@ export const aboutContent = {
     after: "of things made by hand\u201D",
   },
 
-  values: {
+  /* FREQUENTLY ASKED QUESTIONS — shown on the About page where "Our Values" was.
+   * The footer "FAQ" link jumps straight here.
+   * To add a question: copy one { question: "...", answer: "..." }, line, paste it
+   * below the last one and change the words. To remove one, delete its line.
+   * Set show: false to hide the whole section. */
+  faq: {
     show: true,
-    smallTitle: "What Guides Us",
-    title: "Our Values",
+    smallTitle: "Need Help?",
+    title: "Frequently Asked Questions",
     items: [
-      { number: "01", title: "Craftsmanship", description: "We champion the work of skilled hands—artisans who have honed their craft over years, creating objects with care and intention that machines cannot replicate." },
-      { number: "02", title: "Sustainability", description: "We choose natural materials that age gracefully and makers who respect the environment. Quality over quantity means less waste and more meaning." },
-      { number: "03", title: "Slow Living", description: "In a world of constant acceleration, we believe in the beauty of pause. Our objects invite moments of calm and presence in daily life." },
+      { question: "How long does delivery take?", answer: "Orders within Lagos usually arrive in 1–3 working days. Other states in Nigeria take 3–7 working days. We will confirm the timing when we contact you about your order." },
+      { question: "How much is shipping?", answer: "Shipping depends on your state and the size of the item. You will see the fee at checkout, or we will contact you with the fee after you place your order." },
+      { question: "Can I return an item?", answer: "Yes. Items are only accepted back if they are still exactly as delivered and you contact us within three days of delivery. Fill in the contact form to start a return." },
+      { question: "Do you deliver outside Nigeria?", answer: "Yes. For orders outside Nigeria we will contact you with the shipping fee after your order is confirmed." },
+      { question: "How do I pay for my order?", answer: "Place your order request on the site and we will contact you with payment details and confirm your delivery." },
+      { question: "How do I care for my pieces?", answer: "Care depends on the material. Send us a message through the contact form with the item name and we will send you care advice." },
     ],
   },
 
@@ -320,6 +338,7 @@ export const aboutContent = {
     smallTitle: "Let's Connect",
     title: "Have a Question?",
     text: "We're always happy to discuss our pieces, our makers, or help you find exactly what you're looking for.",
-    buttonText: "Get in Touch", // Opens an email to brand.email above
+    buttonText: "Get in Touch",
+    buttonLink: "/contact#contact-form", // Where the button goes: the form on the Contact & Support page
   },
 };

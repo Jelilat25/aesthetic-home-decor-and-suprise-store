@@ -8,7 +8,8 @@ import { useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
-import { brand, aboutContent as c } from "@/content/siteContent";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { aboutContent as c } from "@/content/siteContent";
 
 const About = () => {
   const heroRef = useRef<HTMLDivElement>(null);
@@ -199,48 +200,26 @@ const About = () => {
         </div>
       </section>
 
-      {/* SECTION 4: Values (aboutContent.values) */}
-      {c.values.show && (
-      <section className="py-24 md:py-36 bg-linen">
-        <div className="container-full">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-20"
-          >
+      {/* SECTION 4: Frequently asked questions (aboutContent.faq) */}
+      {c.faq.show && (
+      <section id="faq" className="py-24 md:py-36 bg-linen scroll-mt-24">
+        <div className="container-narrow">
+          <div className="text-center mb-14">
             <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-3">
-              {c.values.smallTitle}
+              {c.faq.smallTitle}
             </p>
             <h2 className="font-serif text-4xl md:text-5xl text-foreground">
-              {c.values.title}
+              {c.faq.title}
             </h2>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3 gap-16 md:gap-12 lg:gap-20">
-            {c.values.items.map((value, i) => (
-              <motion.div
-                key={value.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.7, delay: i * 0.15 }}
-                className="text-center"
-              >
-                <span className="text-[11px] font-semibold tracking-[0.3em] text-primary/50 mb-4 block">
-                  {value.number}
-                </span>
-                <h3 className="font-serif text-2xl text-foreground mb-5">
-                  {value.title}
-                </h3>
-                <div className="w-8 h-px bg-primary/30 mx-auto mb-5" />
-                <p className="text-muted-foreground leading-[1.8]">
-                  {value.description}
-                </p>
-              </motion.div>
-            ))}
           </div>
+          <Accordion type="single" collapsible className="max-w-3xl mx-auto">
+            {c.faq.items.map((item, i) => (
+              <AccordionItem key={i} value={`faq-${i}`}>
+                <AccordionTrigger className="text-left font-serif text-lg">{item.question}</AccordionTrigger>
+                <AccordionContent className="text-muted-foreground leading-relaxed">{item.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </div>
       </section>
       )}
@@ -302,10 +281,10 @@ const About = () => {
               size="lg"
               className="rounded-none px-12 py-6 text-sm tracking-[0.15em] uppercase bg-white text-charcoal hover:bg-white/90"
             >
-              <a href={`mailto:${brand.email}`}>
+              <Link to={c.contact.buttonLink}>
                 {c.contact.buttonText}
                 <ArrowRight className="ml-3 w-4 h-4" />
-              </a>
+              </Link>
             </Button>
           </motion.div>
         </div>
