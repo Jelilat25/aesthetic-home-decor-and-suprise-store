@@ -1,5 +1,7 @@
 # Current tasks
 
+- [x] Create a comprehensive owner handbook in Markdown and PDF, covering every repository file, editing examples, publishing, current limitations and future payments/communications/AI support (docs/Jelilat-Decor-Website-Handbook.md and .pdf; 47 pages, visually checked; all 28 existing tests passed).
+
 - [x] Reduce the home featured collection and add a fixed round Shop Now link on Home and About.
 
 - [x] Add search-friendly page titles, descriptions, canonical links and structured data.
