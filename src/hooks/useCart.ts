@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Product } from "@/data/products";
+import { bagSubtotal, stockLeft } from "@/lib/shop";
 
 export interface CartItem {
   product: Product;
@@ -23,6 +24,8 @@ export const useCart = create<CartState>()(
       items: [],
 
       addItem: (product: Product, quantity = 1) => {
+        const max = stockLeft(product.id);
+        if (max === 0) return; // sold out: never goes in the bag
         set((state) => {
           const existingItem = state.items.find(
             (item) => item.product.id === product.id
@@ -32,14 +35,14 @@ export const useCart = create<CartState>()(
             return {
               items: state.items.map((item) =>
                 item.product.id === product.id
-                  ? { ...item, quantity: Math.min(item.quantity + quantity, 10) }
+                  ? { ...item, quantity: Math.min(item.quantity + quantity, max) }
                   : item
               ),
             };
           }
 
           return {
-            items: [...state.items, { product, quantity }],
+            items: [...state.items, { product, quantity: Math.min(quantity, max) }],
           };
         });
       },
@@ -53,7 +56,7 @@ export const useCart = create<CartState>()(
         set((state) => ({
           items: state.items.map((item) =>
             item.product.id === productId
-              ? { ...item, quantity: Math.min(quantity, 10) }
+              ? { ...item, quantity: Math.max(1, Math.min(quantity, stockLeft(productId) || 1)) }
               : item
           ),
         }));
@@ -70,9 +73,9 @@ export const useCart = create<CartState>()(
       },
 
       getSubtotal: () => {
-        return get().items.reduce(
-          (total, item) => total + item.product.price * item.quantity,
-          0
+        // Uses today's stock and sale prices; sold-out items add $0.
+        return bagSubtotal(
+          get().items.map((i) => ({ productId: i.product.id, quantity: i.quantity }))
         );
       },
 

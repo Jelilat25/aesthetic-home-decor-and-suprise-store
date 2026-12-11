@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { useCart } from "@/hooks/useCart";
+import { currentProduct, isAvailable, money, salePrice, stockLeft } from "@/lib/shop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -324,7 +325,7 @@ const Checkout = () => {
 
                 {/* Items */}
                 <div className="space-y-4 mb-6">
-                  {items.map((item) => (
+                  {items.filter((item) => isAvailable(item.product.id)).map((item) => (
                     <div key={item.product.id} className="flex gap-4">
                       <div className="w-16 h-20 bg-muted/30 overflow-hidden">
                         <img
@@ -338,10 +339,10 @@ const Checkout = () => {
                           {item.product.name}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Qty: {item.quantity}
+                          Qty: {Math.min(item.quantity, stockLeft(item.product.id))}
                         </p>
                         <p className="text-sm mt-1">
-                          ${(item.product.price * item.quantity).toLocaleString()}
+                          {money(salePrice(currentProduct(item.product.id) ?? item.product) * Math.min(item.quantity, stockLeft(item.product.id)))}
                         </p>
                       </div>
                     </div>
@@ -351,7 +352,7 @@ const Checkout = () => {
                 <div className="border-t border-border pt-4 space-y-3 mb-6">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span>${subtotal.toLocaleString()}</span>
+                    <span>{money(subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Shipping</span>
@@ -364,7 +365,7 @@ const Checkout = () => {
                 <div className="border-t border-border pt-4">
                   <div className="flex justify-between font-serif text-xl">
                     <span>Total</span>
-                    <span>${total.toLocaleString()}</span>
+                    <span>{money(total)}</span>
                   </div>
                 </div>
 

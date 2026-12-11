@@ -1,6 +1,7 @@
 /* SEARCH BOX — shows matching products (small photo, name, price) while typing.
  * Used on the home page and the shop/collections page.
  */
+import { isAvailable, money, salePrice } from "@/lib/shop";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, X } from "lucide-react";
@@ -61,7 +62,7 @@ export const ProductSearch = ({ className }: { className?: string }) => {
               >
                 <img src={p.images[0]} alt="" className="w-12 h-12 object-cover rounded-md bg-muted shrink-0" />
                 <span className="flex-1 text-sm text-foreground line-clamp-1">{p.name}</span>
-                <span className="text-sm text-muted-foreground">${p.price.toLocaleString()}</span>
+                <span className="text-sm text-muted-foreground">{isAvailable(p.id) ? money(salePrice(p)) : "Not available"}</span>
               </Link>
             ))
           )}

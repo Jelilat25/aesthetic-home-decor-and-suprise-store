@@ -6,6 +6,9 @@ import { motion } from "framer-motion";
 import { Product, collections } from "@/data/products";
 import { useWishlist } from "@/hooks/useWishlist";
 import { cn } from "@/lib/utils";
+import { isAvailable } from "@/lib/shop";
+import { PriceTag } from "@/components/PriceTag";
+import { discountPercent } from "@/lib/shop";
 
 interface ProductCardProps {
   product: Product;
@@ -23,9 +26,12 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!available) return;
     addToCart(product, 1);
     toast({ title: "Added to bag", description: product.name });
   };
+  const available = isAvailable(product.id);
+  const pct = discountPercent(product);
   const collection = collections.find((c) => c.id === product.collection);
   const hasSecondImage = product.images.length > 1;
 
@@ -76,6 +82,14 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
             />
           )}
 
+          {!available && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
+              <span className="px-3 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase bg-foreground text-background">
+                Not available
+              </span>
+            </div>
+          )}
+
           {/* Gradient Overlay on Hover */}
           <div className="absolute inset-0 bg-gradient-to-t from-charcoal/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
 
@@ -83,7 +97,7 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
           <button
             onClick={handleWishlistToggle}
             className={cn(
-              "absolute top-2 right-2 sm:top-4 sm:right-4 p-2 sm:p-2.5 rounded-full transition-all duration-300",
+              "absolute z-20 top-2 right-2 sm:top-4 sm:right-4 p-2 sm:p-2.5 rounded-full transition-all duration-300",
               "bg-background/90 backdrop-blur-md hover:bg-background shadow-sm"
             )}
             aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
@@ -98,6 +112,11 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
 
           {/* Badges */}
           <div className="absolute top-2 left-2 sm:top-5 sm:left-5 flex flex-col gap-2">
+            {pct > 0 && available && (
+              <span className="px-2 sm:px-3 py-1 sm:py-1.5 text-[9px] sm:text-[10px] font-semibold tracking-[0.2em] uppercase bg-destructive text-destructive-foreground">
+                {pct}% off
+              </span>
+            )}
             {product.new && (
               <motion.span
                 initial={{ opacity: 0, x: -10 }}
@@ -147,7 +166,7 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
 
           <div className="flex items-center gap-3 pt-1">
             <p className="flex-1 text-sm sm:text-base font-medium text-foreground tracking-wide">
-              ${product.price.toLocaleString()}
+              <PriceTag product={product} />
             </p>
             {product.materials && (
               <>
@@ -159,8 +178,9 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
             )}
             <button
               onClick={handleQuickAdd}
+              disabled={!available}
               aria-label={`Add ${product.name} to bag`}
-              className="shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-foreground text-background flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-foreground text-background flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-30 disabled:pointer-events-none"
             >
               <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>

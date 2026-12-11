@@ -5,6 +5,7 @@ import { Layout } from "@/components/Layout";
 import { QuantitySelector } from "@/components/QuantitySelector";
 import { useCart } from "@/hooks/useCart";
 import { Button } from "@/components/ui/button";
+import { currentProduct, isAvailable, money, salePrice, stockLeft } from "@/lib/shop";
 
 const Cart = () => {
   const { items, updateQuantity, removeItem, getSubtotal } = useCart();
@@ -71,7 +72,13 @@ const Cart = () => {
             {/* Cart Items */}
             <div className="lg:col-span-7">
               <div className="space-y-0">
-                {items.map((item, index) => (
+                {items.map((item, index) => {
+                  const live = currentProduct(item.product.id) ?? item.product;
+                  const available = isAvailable(item.product.id);
+                  const left = stockLeft(item.product.id);
+                  const qty = Math.min(item.quantity, left);
+                  const unit = salePrice(live);
+                  return (
                   <motion.div
                     key={item.product.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -82,8 +89,13 @@ const Cart = () => {
                     {/* Product Image */}
                     <Link
                       to={`/product/${item.product.slug}`}
-                      className="w-28 h-32 md:w-36 md:h-44 flex-shrink-0 overflow-hidden bg-muted/30 group"
+                      className="relative w-28 h-32 md:w-36 md:h-44 flex-shrink-0 overflow-hidden bg-muted/30 group"
                     >
+                      {!available && (
+                        <span className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 text-[10px] font-semibold tracking-[0.15em] uppercase text-center">
+                          Not available
+                        </span>
+                      )}
                       <img
                         src={item.product.images[0]}
                         alt={item.product.name}
@@ -103,24 +115,33 @@ const Cart = () => {
                         <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                           {item.product.description}
                         </p>
-                        <p className="font-serif text-lg mt-3">
-                          ${(item.product.price * item.quantity).toLocaleString()}
-                        </p>
-                        {item.quantity > 1 && (
-                          <p className="text-xs text-muted-foreground">
-                            ${item.product.price.toLocaleString()} × {item.quantity}
-                          </p>
+                        {available ? (
+                          <>
+                            <p className="font-serif text-lg mt-3">{money(unit * qty)}</p>
+                            {qty > 1 && (
+                              <p className="text-xs text-muted-foreground">{money(unit)} × {qty}</p>
+                            )}
+                            {unit < live.price && (
+                              <p className="text-xs text-primary">Sale — was {money(live.price)} each</p>
+                            )}
+                            {item.quantity > left && (
+                              <p className="text-xs text-destructive">Only {left} left — quantity reduced</p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-sm text-destructive mt-3">Not available — not included in your total</p>
                         )}
                       </div>
 
                       {/* Actions */}
                       <div className="flex items-center justify-between mt-4">
-                        <QuantitySelector
-                          quantity={item.quantity}
+                        {available ? <QuantitySelector
+                          max={left}
+                          quantity={qty}
                           onQuantityChange={(qty) =>
                             updateQuantity(item.product.id, qty)
                           }
-                        />
+                        /> : <span />}
                         <button
                           onClick={() => removeItem(item.product.id)}
                           className="p-2 text-muted-foreground hover:text-destructive transition-colors"
@@ -130,7 +151,8 @@ const Cart = () => {
                       </div>
                     </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
 
               <Link
@@ -155,7 +177,7 @@ const Cart = () => {
                 <div className="space-y-4 mb-8">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span>${subtotal.toLocaleString()}</span>
+                    <span>{money(subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Shipping</span>
@@ -173,7 +195,7 @@ const Cart = () => {
                 <div className="border-t border-border pt-4 mb-8">
                   <div className="flex justify-between font-serif text-xl">
                     <span>Total</span>
-                    <span>${total.toLocaleString()}</span>
+                    <span>{money(total)}</span>
                   </div>
                 </div>
 

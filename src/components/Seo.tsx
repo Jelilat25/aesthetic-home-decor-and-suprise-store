@@ -42,7 +42,7 @@ export const Seo = () => {
     const canonicalUrl = `${SITE_ADDRESS}${base}${pathname === "/" ? "/" : pathname}`;
     const productMatch = pathname.match(/^\/product\/([^/]+)$/);
     const product = productMatch ? getProductBySlug(decodeURIComponent(productMatch[1])) : undefined;
-    const isPrivatePage = pathname === "/cart" || pathname === "/checkout";
+    const isPrivatePage = pathname === "/cart" || pathname === "/checkout" || pathname === "/wishlist";
     const isNotFound = pathname !== "/" && pathname !== "/products" && pathname !== "/about" && pathname !== "/contact" && !product && !isPrivatePage;
 
     let title = `${SITE_NAME} — Curated Home Decor & Lifestyle Pieces`;
@@ -61,7 +61,7 @@ export const Seo = () => {
       title = `${product.name} | ${SITE_NAME}`;
       description = product.description;
     } else if (isPrivatePage) {
-      title = `${pathname === "/cart" ? "Shopping Bag" : "Checkout"} | ${SITE_NAME}`;
+      title = `${pathname === "/cart" ? "Shopping Bag" : pathname === "/wishlist" ? "Wishlist" : "Checkout"} | ${SITE_NAME}`;
     } else if (isNotFound) {
       title = `Page Not Found | ${SITE_NAME}`;
     }

@@ -104,9 +104,14 @@ const Index = () => {
       </section>
       )}
 
+      {/* SEARCH BOX — find any product by name (sits above the featured collection) */}
+      <section className="pt-12 md:pt-16 px-6">
+        <ProductSearch />
+      </section>
+
       {/* SECTION 2: Featured collection (homeContent.featuredCollection) */}
       {c.featuredCollection.show && (
-      <section className="py-20 md:py-28">
+      <section className="py-12 md:py-20">
         <div className="container-full">
           <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
             <motion.div
@@ -157,10 +162,6 @@ const Index = () => {
       )}
 
       {/* SECTION 3: Latest products (homeContent.latestProducts) */}
-      {/* SEARCH BOX — find any product by name */}
-      <section className="pt-12 md:pt-16 px-6">
-        <ProductSearch />
-      </section>
 
       {c.latestProducts.show && (
       <section className="py-20 md:py-28 bg-linen">

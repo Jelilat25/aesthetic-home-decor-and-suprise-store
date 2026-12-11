@@ -11,6 +11,8 @@ import { useCart } from "@/hooks/useCart";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { stockLeft } from "@/lib/shop";
+import { PriceTag } from "@/components/PriceTag";
 
 const ProductDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -57,7 +59,9 @@ const ProductDetail = () => {
     }
   };
 
+  const left = stockLeft(product.id);
   const handleAddToCart = () => {
+    if (left === 0) return;
     addToCart(product, quantity);
     toast({
       title: "Added to bag",
@@ -215,7 +219,10 @@ const ProductDetail = () => {
               </h1>
 
               <p className="text-2xl font-serif text-foreground mb-8">
-                ${product.price.toLocaleString()}
+                <PriceTag product={product} />
+              </p>
+              <p className={cn("text-sm -mt-5 mb-8", left === 0 ? "text-destructive" : "text-muted-foreground")}>
+                {left === 0 ? "Not available — sold out" : left <= 3 ? `Only ${left} left` : "In stock"}
               </p>
 
               <div className="w-12 h-px bg-border mb-8" />
@@ -248,7 +255,8 @@ const ProductDetail = () => {
                   Quantity
                 </span>
                 <QuantitySelector
-                  quantity={quantity}
+                  quantity={Math.min(quantity, Math.max(left, 1))}
+                  max={Math.max(left, 1)}
                   onQuantityChange={setQuantity}
                 />
               </div>
@@ -258,10 +266,11 @@ const ProductDetail = () => {
                 <Button
                   size="lg"
                   onClick={handleAddToCart}
+                  disabled={left === 0}
                   className="rounded-none w-full py-6 text-sm tracking-[0.15em] uppercase btn-premium"
                 >
                   <ShoppingBag className="w-4 h-4 mr-3" />
-                  Add to Bag
+                  {left === 0 ? "Not available" : "Add to Bag"}
                 </Button>
                 <Button
                   variant="outline"

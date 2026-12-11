@@ -10,3 +10,5 @@
 - [ ] Add Facebook and YouTube page links — owner will add them in src/content/siteContent.ts.
 - [ ] Replace the placeholder address "Lagos, Nigeria" with the full street address.
 - [ ] Add Statcounter visitor tracking — placeholder is in place at src/lib/visitorTracking.ts; waiting for the project number and security code to paste in.
+- [x] Wishlist page, stock limits, "Not available" for sold-out items, sale discounts
+- [ ] Automatic stock drop when another customer pays — needs real online payments + shared stock storage (waiting on owner's choice)
