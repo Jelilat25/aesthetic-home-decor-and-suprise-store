@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
@@ -8,10 +8,12 @@ import { currentProduct, isAvailable, money, salePrice, stockLeft } from "@/lib/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { shippingSettings, statePrices } from "@/data/shipping";
+import { isNigeria, makeOrderId, shippingFor } from "@/lib/shipping";
+import { contactContent } from "@/content/siteContent";
 import { useToast } from "@/hooks/use-toast";
 
 const Checkout = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const { items, getSubtotal, clearCart } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,13 +25,37 @@ const Checkout = () => {
     address: "",
     city: "",
     postalCode: "",
-    country: "",
+    country: "Nigeria",
+    state: "",
     notes: "",
   });
 
   const subtotal = getSubtotal();
-  const shipping = subtotal > 500 ? 0 : 25;
+  const [confirmedId, setConfirmedId] = useState<string | null>(null);
+  const [sendError, setSendError] = useState(false);
+  const lines = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
+  const ship = shippingFor({ country: formData.country, state: formData.state, subtotal, lines });
+  const shipping = ship.kind === "fee" ? ship.amount : 0;
   const total = subtotal + shipping;
+
+  if (confirmedId) {
+    return (
+      <Layout>
+        <div className="container-narrow py-28 text-center">
+          <CheckCircle2 className="w-12 h-12 mx-auto mb-6 text-primary" />
+          <h1 className="font-serif text-4xl mb-4">Order Request Received</h1>
+          <p className="text-muted-foreground mb-2">Your order number is</p>
+          <p className="font-serif text-3xl mb-6" data-testid="order-id">{confirmedId}</p>
+          <p className="text-muted-foreground mb-8">
+            Please keep this number. We'll contact you shortly to complete your order.
+          </p>
+          <Button asChild size="lg" className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase btn-premium">
+            <Link to="/products">Continue Shopping</Link>
+          </Button>
+        </div>
+      </Layout>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -61,7 +87,7 @@ const Checkout = () => {
   }
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -70,19 +96,48 @@ const Checkout = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-
-    // Simulate form submission
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    toast({
-      title: "Order Request Submitted",
-      description:
-        "Thank you! We'll contact you shortly to complete your order.",
-    });
-
-    clearCart();
-    setIsSubmitting(false);
-    navigate("/");
+    setSendError(false);
+    const orderId = makeOrderId();
+    const bought = items
+      .filter((i) => isAvailable(i.product.id))
+      .map((i) => {
+        const p = currentProduct(i.product.id) ?? i.product;
+        const qty = Math.min(i.quantity, stockLeft(i.product.id));
+        return `${p.name} × ${qty} @ ${money(salePrice(p))} = ${money(salePrice(p) * qty)}`;
+      });
+    const shippingText = ship.kind === "fee" ? money(shipping) : shippingSettings.contactMessage;
+    try {
+      const res = await fetch(contactContent.formspreeUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          _subject: `New order ${orderId}`,
+          orderId,
+          name: `${formData.firstName} ${formData.lastName}`,
+          email: formData.email,
+          phone: formData.phone,
+          address: formData.address,
+          city: formData.city,
+          state: isNigeria(formData.country) ? formData.state : "",
+          postalCode: formData.postalCode,
+          country: formData.country,
+          notes: formData.notes,
+          items: bought.join("\n"),
+          subtotal: money(subtotal),
+          shipping: shippingText,
+          total: ship.kind === "fee" ? money(total) : `${money(total)} + shipping (to be confirmed)`,
+        }),
+      });
+      if (!res.ok) throw new Error("send failed");
+      clearCart();
+      setConfirmedId(orderId);
+      window.scrollTo(0, 0);
+    } catch {
+      setSendError(true);
+      toast({ title: "Order not sent", description: "Please check your connection and try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -104,10 +159,10 @@ const Checkout = () => {
           <div className="flex items-center gap-3 text-sm">
             <AlertCircle className="w-5 h-5 text-primary" />
             <p>
-              <span className="font-medium">Online checkout coming soon.</span>{" "}
+              <span className="font-medium">Online payment coming soon.</span>{" "}
               <span className="text-muted-foreground">
-                Please submit your order request below and we'll contact you to
-                complete your purchase.
+                Submit your order request and you'll get an order number; we'll contact you to
+                complete payment.
               </span>
             </p>
           </div>
@@ -264,22 +319,26 @@ const Checkout = () => {
                         />
                       </div>
                       <div>
-                        <label
-                          htmlFor="country"
-                          className="block text-xs font-semibold tracking-[0.1em] uppercase text-muted-foreground mb-2"
-                        >
+                        <label htmlFor="country" className="block text-xs font-semibold tracking-[0.1em] uppercase text-muted-foreground mb-2">
                           Country *
                         </label>
-                        <Input
-                          id="country"
-                          name="country"
-                          value={formData.country}
-                          onChange={handleInputChange}
-                          required
-                          className="rounded-none h-12"
-                        />
+                        <Input id="country" name="country" value={formData.country} onChange={handleInputChange} required className="rounded-none h-12" />
                       </div>
                     </div>
+                    {isNigeria(formData.country) && (
+                      <div>
+                        <label htmlFor="state" className="block text-xs font-semibold tracking-[0.1em] uppercase text-muted-foreground mb-2">
+                          State *
+                        </label>
+                        <select id="state" name="state" value={formData.state} onChange={handleInputChange} required
+                          className="w-full h-12 border border-input bg-background px-3 text-sm">
+                          <option value="">Choose your state</option>
+                          {Object.keys(statePrices).map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -356,18 +415,24 @@ const Checkout = () => {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Shipping</span>
-                    <span>
-                      {shipping === 0 ? "Complimentary" : `$${shipping}`}
+                    <span data-testid="shipping">
+                      {ship.kind === "contact"
+                        ? "To be confirmed"
+                        : shipping === 0 ? "Free" : money(shipping)}
                     </span>
                   </div>
+                  {ship.kind === "contact" && (isNigeria(formData.country) ? formData.state || shippingSettings.contactForAllShipping : formData.country) && (
+                    <p className="text-xs text-muted-foreground">{shippingSettings.contactMessage}</p>
+                  )}
                 </div>
 
                 <div className="border-t border-border pt-4">
                   <div className="flex justify-between font-serif text-xl">
                     <span>Total</span>
-                    <span>{money(total)}</span>
+                    <span data-testid="total">{money(total)}</span>
                   </div>
                 </div>
+                {sendError && <p className="text-sm text-destructive mt-4">Your order could not be sent. Please try again.</p>}
 
                 {/* Contact Info */}
                 <div className="mt-8 pt-6 border-t border-border">

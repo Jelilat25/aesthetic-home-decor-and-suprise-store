@@ -50,6 +50,8 @@ export interface Product {
   new?: boolean;
   stock?: number;
   salePercent?: number;
+  /** Extra shipping per piece for large/heavy items (see src/data/shipping.ts). */
+  shippingExtra?: number;
 }
 
 /* WHOLE-SHOP SALE — e.g. percentOff: 15 takes 15% off every product.
@@ -199,6 +201,7 @@ export const products: Product[] = [
   // Furniture
   {
     id: "oak-dining-table",
+    shippingExtra: 40, // heavy item: +$40 shipping per table
     name: "Harvest Dining Table",
     slug: "harvest-dining-table",
     collection: "furniture",

@@ -5,13 +5,13 @@ import { Layout } from "@/components/Layout";
 import { QuantitySelector } from "@/components/QuantitySelector";
 import { useCart } from "@/hooks/useCart";
 import { Button } from "@/components/ui/button";
+import { shippingSettings } from "@/data/shipping";
 import { currentProduct, isAvailable, money, salePrice, stockLeft } from "@/lib/shop";
 
 const Cart = () => {
   const { items, updateQuantity, removeItem, getSubtotal } = useCart();
   const subtotal = getSubtotal();
-  const shipping = subtotal > 500 ? 0 : 25;
-  const total = subtotal + shipping;
+  const total = subtotal;
 
   if (items.length === 0) {
     return (
@@ -181,13 +181,11 @@ const Cart = () => {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Shipping</span>
-                    <span>
-                      {shipping === 0 ? "Complimentary" : `$${shipping}`}
-                    </span>
+                    <span className="text-muted-foreground">Worked out at checkout</span>
                   </div>
-                  {subtotal < 500 && (
+                  {shippingSettings.freeShippingOver > 0 && !shippingSettings.contactForAllShipping && (
                     <p className="text-xs text-muted-foreground">
-                      Free shipping on orders over $500
+                      Free shipping in Nigeria on orders over {money(shippingSettings.freeShippingOver)}
                     </p>
                   )}
                 </div>

@@ -11,4 +11,5 @@
 - [ ] Replace the placeholder address "Lagos, Nigeria" with the full street address.
 - [ ] Add Statcounter visitor tracking — placeholder is in place at src/lib/visitorTracking.ts; waiting for the project number and security code to paste in.
 - [x] Wishlist page, stock limits, "Not available" for sold-out items, sale discounts
-- [ ] Automatic stock drop when another customer pays — needs real online payments + shared stock storage (waiting on owner's choice)
+- [ ] Automatic stock drop after an order — waiting on owner: keep stock online (Lovable Cloud) or keep editing by hand
+- [x] Shipping by Nigerian state, heavy-item extra, "we will contact you" switch, order numbers + Formspree order details
