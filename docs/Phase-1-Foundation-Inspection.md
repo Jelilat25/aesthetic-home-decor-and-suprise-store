@@ -1,0 +1,61 @@
+# Phase 1 — Foundation inspection
+
+## 1. Completed
+
+Inspected the website's existing Lovable Cloud connection and database without changing records, schema, website appearance or checkout behaviour. The owner chose a separate Supabase account for the requested foundation. That destination is not currently connected or accessible through this project's database tools.
+
+Official Lovable documentation does not provide a one-step transfer of a Cloud-enabled project to an external account. The external connection flow is documented for projects without an existing backend. A separate-account transfer needs manual preparation and verification; do not delete the current Cloud database to attempt it.
+
+## 2. Existing tables and relationships
+
+- The current public database contains `product_stock`, with `product_id`, `stock` and `updated_at`.
+- The website reads this table through its existing live-stock helper.
+- The server's `place-order` function calls `adjust_stock` and sends order requests to Formspree. It does not save orders or order items into database tables.
+- Products, prices, sale settings and shipping settings currently live in website source files.
+- No new profiles, roles, orders, order items, payment or history tables were created. The separate account must be inspected first to avoid duplicates.
+
+## 3. Verified existing security
+
+Database catalog checks confirmed:
+
+- Row Level Security is enabled on `product_stock`.
+- A SELECT policy allows public stock visibility to `anon` and `authenticated`.
+- Both roles have SELECT privileges but no INSERT, UPDATE or DELETE privileges on this table.
+- Neither role has EXECUTE privileges on `adjust_stock`.
+- The server role has table access.
+
+These checks concern the current stock table only. They do not establish customer-profile, order, payment or administrator security in the separate account.
+
+The existing checkout sends price text, initial stock values and a Formspree destination from the browser. Its current server validation is not a secure payment-verification or server-authoritative pricing implementation. Preserve the working order-request flow now; address these trust boundaries before connecting paid orders in later phases.
+
+## 4. Tests and results
+
+- Hosted connection health check: responding normally.
+- Public-schema inspection: one existing table, `product_stock`.
+- Live website check: stock API returned HTTP 200 and a JSON list.
+- Home page opened with the Jelilat Decor title and no page runtime errors.
+- Latest available preview build signal: build OK.
+- No orders, messages, payments or stock writes were made during this inspection.
+- No security claims are made about tables not yet created or the inaccessible separate account.
+
+## 5. Manual input needed
+
+Upload a schema-only export of the separate account's project, including table definitions, relationships, policies and functions where possible. Do not include customer records, passwords, service-role keys or connection credentials. State whether that project is empty if there is no schema to export.
+
+Keep the current Cloud database intact. Any future transfer should preserve and test live stock, deployed order functions, required server secrets, authentication settings and website connection settings at the destination before switching the website. Do not put privileged keys in frontend code.
+
+No domain purchase or public launch is required for this preparation.
+
+References:
+
+- https://docs.lovable.dev/integrations/supabase
+- https://docs.lovable.dev/features/cloud#can-i-migrate-my-project-to-my-own-supabase
+- https://docs.lovable.dev/features/database-backups#move-your-backend-to-another-provider
+
+## 6. Remaining before Phase 2
+
+Inspect the separate project, establish the manual connection/transfer path, create or reuse the foundation tables with explicit grants and RLS, and verify ownership isolation, administrator restrictions, server-only payment writes and order-price protection against actual database access.
+
+The later order model must keep the requested order statuses (Awaiting Payment, Processing, Shipped, Delivered, Received, Cancelled) separate from payment statuses (Pending, Paid, Failed, Refunded). Only verified gateway processing may mark a payment paid, and receipt confirmation must be allowed only after delivery.
+
+Phase 1 is **not complete**. Customer pages, administrator pages, Paystack and Resend remain unimplemented, as requested. Resume Phase 1 when the separate project's schema and connection path are available; proceed to Phase 2 only on the owner's instruction.
