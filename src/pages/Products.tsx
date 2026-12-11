@@ -3,6 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Layout } from "@/components/Layout";
+import { ProductSearch } from "@/components/ProductSearch";
 import { ProductCard } from "@/components/ProductCard";
 import { products, collections, getCollectionBySlug } from "@/data/products";
 import { Button } from "@/components/ui/button";
@@ -193,13 +194,14 @@ const Products = () => {
         <div className="container-full">
           {filteredAndSortedProducts.length > 0 ? (
             <>
+              <ProductSearch className="mb-8" />
               <div className="flex items-center justify-between mb-10">
                 <p className="text-sm text-muted-foreground">
                   {filteredAndSortedProducts.length}{" "}
                   {filteredAndSortedProducts.length === 1 ? "piece" : "pieces"}
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 md:gap-10">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 md:gap-10">
                 {filteredAndSortedProducts.map((product, index) => (
                   <ProductCard
                     key={product.id}

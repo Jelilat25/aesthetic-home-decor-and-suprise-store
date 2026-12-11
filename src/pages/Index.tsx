@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { CollectionCard } from "@/components/CollectionCard";
 import { collections, getNewProducts, products } from "@/data/products";
 import { Button } from "@/components/ui/button";
+import { ProductSearch } from "@/components/ProductSearch";
 import { SocialIcons } from "@/components/SocialIcons";
 import { brand, homeContent as c } from "@/content/siteContent";
 
@@ -156,6 +157,11 @@ const Index = () => {
       )}
 
       {/* SECTION 3: Latest products (homeContent.latestProducts) */}
+      {/* SEARCH BOX — find any product by name */}
+      <section className="pt-12 md:pt-16 px-6">
+        <ProductSearch />
+      </section>
+
       {c.latestProducts.show && (
       <section className="py-20 md:py-28 bg-linen">
         <div className="container-full">
@@ -182,7 +188,7 @@ const Index = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 md:gap-10">
             {latestProducts.map((product, index) => (
               <ProductCard key={product.id} product={product} index={index} />
             ))}

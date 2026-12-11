@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { Heart } from "lucide-react";
+import { Heart, Plus } from "lucide-react";
+import { useCart } from "@/hooks/useCart";
+import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { Product, collections } from "@/data/products";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -14,6 +16,16 @@ interface ProductCardProps {
 export const ProductCard = ({ product, index = 0, variant = "default" }: ProductCardProps) => {
   const { addItem, removeItem, isInWishlist } = useWishlist();
   const inWishlist = isInWishlist(product.id);
+  const addToCart = useCart((s) => s.addItem);
+  const { toast } = useToast();
+
+  // Quick "+" button: adds one to the bag without opening the product page.
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(product, 1);
+    toast({ title: "Added to bag", description: product.name });
+  };
   const collection = collections.find((c) => c.id === product.collection);
   const hasSecondImage = product.images.length > 1;
 
@@ -39,7 +51,7 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
         {/* Image Container */}
         <div
           className={cn(
-            "relative overflow-hidden bg-muted/50 mb-5",
+            "relative overflow-hidden bg-muted/50 mb-3 sm:mb-5",
             variant === "large" ? "aspect-[3/4]" : "aspect-[4/5]"
           )}
         >
@@ -71,11 +83,10 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
           <button
             onClick={handleWishlistToggle}
             className={cn(
-              "absolute top-5 right-5 p-2.5 rounded-full transition-all duration-500",
-              "bg-background/90 backdrop-blur-md hover:bg-background shadow-sm",
-              "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0",
-              inWishlist && "opacity-100 translate-y-0"
+              "absolute top-2 right-2 sm:top-4 sm:right-4 p-2 sm:p-2.5 rounded-full transition-all duration-300",
+              "bg-background/90 backdrop-blur-md hover:bg-background shadow-sm"
             )}
+            aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
           >
             <Heart
               className={cn(
@@ -86,13 +97,13 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
           </button>
 
           {/* Badges */}
-          <div className="absolute top-5 left-5 flex flex-col gap-2">
+          <div className="absolute top-2 left-2 sm:top-5 sm:left-5 flex flex-col gap-2">
             {product.new && (
               <motion.span
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3 }}
-                className="px-3 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase bg-foreground text-background"
+                className="px-2 sm:px-3 py-1 sm:py-1.5 text-[9px] sm:text-[10px] font-semibold tracking-[0.2em] uppercase bg-foreground text-background"
               >
                 New
               </motion.span>
@@ -102,7 +113,7 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.4 }}
-                className="px-3 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase bg-primary text-primary-foreground"
+                className="px-2 sm:px-3 py-1 sm:py-1.5 text-[9px] sm:text-[10px] font-semibold tracking-[0.2em] uppercase bg-primary text-primary-foreground"
               >
                 Featured
               </motion.span>
@@ -110,7 +121,7 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
           </div>
 
           {/* Quick View Indicator */}
-          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center pb-6 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 delay-100">
+          <div className="hidden md:flex absolute bottom-0 left-0 right-0 items-center justify-center pb-6 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 delay-100">
             <span className="px-6 py-2.5 text-xs font-medium tracking-[0.15em] uppercase bg-background/95 backdrop-blur-md text-foreground shadow-lg">
               View Details
             </span>
@@ -126,26 +137,33 @@ export const ProductCard = ({ product, index = 0, variant = "default" }: Product
             </p>
           )}
 
-          <h3 className="font-serif text-xl text-foreground transition-colors duration-300 group-hover:text-primary leading-snug">
+          <h3 className="font-serif text-base sm:text-xl text-foreground line-clamp-2 transition-colors duration-300 group-hover:text-primary leading-snug">
             {product.name}
           </h3>
 
-          <p className="text-sm text-muted-foreground line-clamp-1 leading-relaxed">
+          <p className="hidden sm:block text-sm text-muted-foreground line-clamp-1 leading-relaxed">
             {product.description}
           </p>
 
           <div className="flex items-center gap-3 pt-1">
-            <p className="text-base font-medium text-foreground tracking-wide">
+            <p className="flex-1 text-sm sm:text-base font-medium text-foreground tracking-wide">
               ${product.price.toLocaleString()}
             </p>
             {product.materials && (
               <>
-                <span className="w-px h-3 bg-border" />
-                <p className="text-xs text-muted-foreground/60 tracking-wide">
+                <span className="hidden sm:block w-px h-3 bg-border" />
+                <p className="hidden sm:block text-xs text-muted-foreground/60 tracking-wide">
                   {product.materials.split(",")[0]}
                 </p>
               </>
             )}
+            <button
+              onClick={handleQuickAdd}
+              aria-label={`Add ${product.name} to bag`}
+              className="shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-foreground text-background flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
+            >
+              <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
           </div>
         </div>
       </Link>

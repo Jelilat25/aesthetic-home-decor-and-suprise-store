@@ -104,8 +104,13 @@ const Cart = () => {
                           {item.product.description}
                         </p>
                         <p className="font-serif text-lg mt-3">
-                          ${item.product.price.toLocaleString()}
+                          ${(item.product.price * item.quantity).toLocaleString()}
                         </p>
+                        {item.quantity > 1 && (
+                          <p className="text-xs text-muted-foreground">
+                            ${item.product.price.toLocaleString()} × {item.quantity}
+                          </p>
+                        )}
                       </div>
 
                       {/* Actions */}
