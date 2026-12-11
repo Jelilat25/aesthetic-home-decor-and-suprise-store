@@ -1,7 +1,7 @@
 # Current tasks
 
 - [x] Phase 1 inspection: verified the existing Lovable Cloud connection, live stock read (HTTP 200), stock RLS/grants, and server-only stock function execution; no records changed.
-- [ ] Phase 1 separate-account foundation: owner selected a separate Supabase account; inspect its schema before preparing profiles, protected administrator roles, orders, order items, payment records and status history — blocked on a schema-only export and a supported manual transfer path; preserve the current Cloud connection meanwhile.
+- [ ] Phase 1 separate-account foundation: owner confirmed the destination is empty and supplied its project dashboard link; no schema export is needed. Blocked on authorised access to that external account or owner-applied manual setup and verification; current database tools only reach Cloud. Manual checklist: docs/Separate-Database-Setup.md. Preserve the current Cloud connection meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 
 - [x] Create a comprehensive owner handbook in Markdown and PDF, covering every repository file, editing examples, publishing, current limitations and future payments/communications/AI support (docs/Jelilat-Decor-Website-Handbook.md and .pdf; 47 pages, visually checked; all 28 existing tests passed).

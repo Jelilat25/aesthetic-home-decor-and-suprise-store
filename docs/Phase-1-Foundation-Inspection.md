@@ -12,7 +12,7 @@ Official Lovable documentation does not provide a one-step transfer of a Cloud-e
 - The website reads this table through its existing live-stock helper.
 - The server's `place-order` function calls `adjust_stock` and sends order requests to Formspree. It does not save orders or order items into database tables.
 - Products, prices, sale settings and shipping settings currently live in website source files.
-- No new profiles, roles, orders, order items, payment or history tables were created. The separate account must be inspected first to avoid duplicates.
+- No new profiles, roles, orders, order items, payment or history tables were created. The owner has now confirmed the separate account is empty; this is owner-reported, not an independently verified schema inspection.
 
 ## 3. Verified existing security
 
@@ -40,7 +40,9 @@ The existing checkout sends price text, initial stock values and a Formspree des
 
 ## 5. Manual input needed
 
-Upload a schema-only export of the separate account's project, including table definitions, relationships, policies and functions where possible. Do not include customer records, passwords, service-role keys or connection credentials. State whether that project is empty if there is no schema to export.
+The owner confirmed that nothing has been created in the separate account and supplied its project dashboard link. No schema-only export is needed at this point. A dashboard link identifies a project but does not authorise database access. The tools attached to this Lovable project still reach only its existing Cloud database; they cannot apply migrations or deploy functions to the separate account.
+
+See [Separate database setup checklist](Separate-Database-Setup.md) for the manual transfer sequence and acceptance checks. Do not supply a database password or privileged key in chat as a workaround for the missing connection.
 
 Keep the current Cloud database intact. Any future transfer should preserve and test live stock, deployed order functions, required server secrets, authentication settings and website connection settings at the destination before switching the website. Do not put privileged keys in frontend code.
 
@@ -58,4 +60,4 @@ Inspect the separate project, establish the manual connection/transfer path, cre
 
 The later order model must keep the requested order statuses (Awaiting Payment, Processing, Shipped, Delivered, Received, Cancelled) separate from payment statuses (Pending, Paid, Failed, Refunded). Only verified gateway processing may mark a payment paid, and receipt confirmation must be allowed only after delivery.
 
-Phase 1 is **not complete**. Customer pages, administrator pages, Paystack and Resend remain unimplemented, as requested. Resume Phase 1 when the separate project's schema and connection path are available; proceed to Phase 2 only on the owner's instruction.
+Phase 1 is **not complete**. Customer pages, administrator pages, Paystack and Resend remain unimplemented, as requested. Resume Phase 1 when authorised external access or an owner-applied manual setup is available for verification; proceed to Phase 2 only on the owner's instruction.
