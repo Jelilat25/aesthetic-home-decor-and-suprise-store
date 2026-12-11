@@ -53,6 +53,8 @@ export const brand = {
   tagline: "Curated home objects and lifestyle pieces for considered living.",
   email: "jelilatoluwatosinabdullateef25@gmail.com", // Used by every "Get in Touch" / contact link
   openingHours: "Mon–Fri, 9am–6pm CET",
+  /** Short returns line shown on product and bag pages. */
+  returnsNote: "Within 3 days of delivery",
   instagramHandle: "@jelilat_ao",
   instagramUrl: "https://www.instagram.com/jelilat_ao",
 

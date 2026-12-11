@@ -1,3 +1,4 @@
+import { brand } from "@/content/siteContent";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
@@ -223,7 +224,7 @@ const Cart = () => {
                       Returns
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      14-day policy
+                      {brand.returnsNote}
                     </p>
                   </div>
                 </div>

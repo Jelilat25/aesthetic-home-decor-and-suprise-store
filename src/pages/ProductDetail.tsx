@@ -1,3 +1,4 @@
+import { brand } from "@/content/siteContent";
 import { useParams, Link } from "react-router-dom";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -303,7 +304,7 @@ const ProductDetail = () => {
                     Returns
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    14-day return policy
+                    {brand.returnsNote}
                   </p>
                 </div>
               </div>
