@@ -111,15 +111,15 @@ const Index = () => {
 
       {/* SECTION 2: Featured collection (homeContent.featuredCollection) */}
       {c.featuredCollection.show && (
-      <section className="py-12 md:py-20">
-        <div className="container-full">
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
+      <section className="py-8 md:py-12">
+        <div className="container-narrow">
+          <div className="grid md:grid-cols-2 gap-6 md:gap-10 items-center">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] as const }}
-              className="relative aspect-[4/5] overflow-hidden group"
+              className="relative aspect-[4/3] max-h-80 overflow-hidden group"
             >
               <img
                 src={featuredCollection.heroImage || featuredCollection.image}
@@ -134,15 +134,15 @@ const Index = () => {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8, delay: 0.15, ease: [0.25, 0.46, 0.45, 0.94] as const }}
-              className="md:py-12"
+              className="md:py-4"
             >
               <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-4">
                 {c.featuredCollection.smallTitle}
               </p>
-              <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-foreground mb-6 leading-[0.95]">
+              <h2 className="font-serif text-3xl md:text-4xl text-foreground mb-4 leading-tight">
                 {featuredCollection.name}
               </h2>
-              <p className="text-muted-foreground leading-relaxed mb-8 max-w-md">
+              <p className="text-muted-foreground leading-relaxed mb-6 max-w-md">
                 {featuredCollection.description}. {c.featuredCollection.text}
               </p>
               <Button

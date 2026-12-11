@@ -1,5 +1,7 @@
 # Current tasks
 
+- [x] Reduce the home featured collection and add a fixed round Shop Now link on Home and About.
+
 - [x] Add search-friendly page titles, descriptions, canonical links and structured data.
 - [x] Generate a GitHub Pages sitemap containing all public products.
 - [x] Allow search and AI crawlers and publish an AI-readable llms.txt guide.

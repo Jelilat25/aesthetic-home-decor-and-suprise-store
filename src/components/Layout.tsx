@@ -2,6 +2,8 @@ import { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { useLocation } from "react-router-dom";
+import { FloatingShopButton } from "./FloatingShopButton";
 
 interface LayoutProps {
   children: ReactNode;
@@ -27,6 +29,7 @@ const pageVariants = {
 };
 
 export const Layout = ({ children }: LayoutProps) => {
+  const { pathname } = useLocation();
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -40,6 +43,7 @@ export const Layout = ({ children }: LayoutProps) => {
         {children}
       </motion.main>
       <Footer />
+      {(pathname === "/" || pathname === "/about") && <FloatingShopButton />}
     </div>
   );
 };

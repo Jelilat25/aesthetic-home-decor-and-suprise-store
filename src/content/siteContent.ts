@@ -180,6 +180,14 @@ export const footerContent = {
  *  HOME PAGE — sections appear top to bottom in this order
  *  Set show: false to hide a section completely.
  * --------------------------------------------------------------------------- */
+/* FLOATING SHOP BUTTON — shown at the bottom-left on Home and About.
+ * Change label to rename it; set show: false to hide it. */
+export const floatingShopContent = {
+  show: true,
+  label: "Shop Now",
+  link: "/products",
+};
+
 export const homeContent = {
   // 1. Big photo at the very top
   hero: {
