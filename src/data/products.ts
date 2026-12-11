@@ -13,9 +13,14 @@
  *    price       number only, no currency sign (e.g. 120 or 89.5)
  *    images      list of photo addresses — the first one is the main photo
  *    new: true   shows the product as "New"; featured: true highlights it
- *    stock       how many you have. 0 = shows "Not available" everywhere and
- *                can't be bought. Customers can't put more than this in their
- *                bag. Lower it when you sell items elsewhere.
+ *    stock       the STARTING number of what you have. 0 = shows "Not
+ *                available" everywhere and can't be bought. Customers can't
+ *                put more than this in their bag.
+ *                NOTE: as soon as an order is confirmed, the real count is
+ *                kept in the backend stock table and changes by itself. This
+ *                line is only the starting point, and the number used if the
+ *                backend can't be reached. To change the live count, ask in
+ *                chat (it is not edited in this file).
  *    salePercent optional sale on ONE product, e.g. salePercent: 20 = 20% off.
  *                Delete the line (or set 0) to end the sale.
  *

@@ -31,7 +31,10 @@ export const shippingFor = (
   return { kind: "fee", amount: (free ? 0 : base) + extra };
 };
 
-/** Unique order number like JD-261211-K7Q2XM (date + random letters). */
+/** Unique order number like JD-261211-K7Q2XM (date + random letters).
+ *  The order function on the server makes the real one (see
+ *  supabase/functions/place-order/index.ts); this is the same shape, kept for
+ *  anything that needs a reference number before an order is placed. */
 export const makeOrderId = (now = new Date(), rand: () => number = Math.random) => {
   const d = now.toISOString().slice(2, 10).replace(/-/g, "");
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

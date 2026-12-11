@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { shippingSettings, statePrices } from "@/data/shipping";
-import { isNigeria, makeOrderId, shippingFor } from "@/lib/shipping";
-import { contactContent } from "@/content/siteContent";
+import { isNigeria, shippingFor } from "@/lib/shipping";
+import { brand, contactContent } from "@/content/siteContent";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { refreshLiveStock } from "@/lib/liveStock";
 
 const Checkout = () => {
   const { toast } = useToast();
@@ -33,6 +35,8 @@ const Checkout = () => {
   const subtotal = getSubtotal();
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [sendError, setSendError] = useState(false);
+  // Shown when an item sold out while the customer was filling this form in.
+  const [stockNote, setStockNote] = useState(false);
   const lines = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
   const ship = shippingFor({ country: formData.country, state: formData.state, subtotal, lines });
   const shipping = ship.kind === "fee" ? ship.amount : 0;
@@ -97,40 +101,92 @@ const Checkout = () => {
     e.preventDefault();
     setIsSubmitting(true);
     setSendError(false);
-    const orderId = makeOrderId();
+    setStockNote(false);
+
+    /* What the customer is buying. `starting_stock` is the number on the
+     * `stock:` line in src/data/products.ts — the order function only uses it
+     * the first time a product is ever ordered. `quantity` is capped at what
+     * is left, so a bad number can never be sent. */
     const bought = items
       .filter((i) => isAvailable(i.product.id))
       .map((i) => {
         const p = currentProduct(i.product.id) ?? i.product;
         const qty = Math.min(i.quantity, stockLeft(i.product.id));
-        return `${p.name} × ${qty} @ ${money(salePrice(p))} = ${money(salePrice(p) * qty)}`;
+        return {
+          product_id: p.id,
+          quantity: qty,
+          starting_stock: Math.floor(p.stock ?? 10),
+          text: `${p.name} × ${qty} @ ${money(salePrice(p))} = ${money(salePrice(p) * qty)}`,
+        };
       });
+
+    if (bought.length === 0) {
+      setSendError(true);
+      setIsSubmitting(false);
+      return;
+    }
+
     const shippingText = ship.kind === "fee" ? money(shipping) : shippingSettings.contactMessage;
+
+    /* The details that go into your Formspree email. The order number is
+     * added by the order function on the server, not here. */
+    const order = {
+      name: `${formData.firstName} ${formData.lastName}`,
+      email: formData.email,
+      phone: formData.phone,
+      address: formData.address,
+      city: formData.city,
+      state: isNigeria(formData.country) ? formData.state : "",
+      postalCode: formData.postalCode,
+      country: formData.country,
+      notes: formData.notes,
+      items: bought.map((b) => b.text).join("\n"),
+      subtotal: money(subtotal),
+      shipping: shippingText,
+      total: ship.kind === "fee" ? money(total) : `${money(total)} + shipping (to be confirmed)`,
+    };
+
     try {
-      const res = await fetch(contactContent.formspreeUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          _subject: `New order ${orderId}`,
-          orderId,
-          name: `${formData.firstName} ${formData.lastName}`,
-          email: formData.email,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          state: isNigeria(formData.country) ? formData.state : "",
-          postalCode: formData.postalCode,
-          country: formData.country,
-          notes: formData.notes,
-          items: bought.join("\n"),
-          subtotal: money(subtotal),
-          shipping: shippingText,
-          total: ship.kind === "fee" ? money(total) : `${money(total)} + shipping (to be confirmed)`,
-        }),
+      /* One call to the order function does everything on the server:
+       *   1. take the stock out (all items, or nothing at all)
+       *   2. email the order to your Formspree address
+       *   3. put the stock back if the email fails
+       *   4. hand back the order number to show the customer */
+      const { data, error } = await supabase.functions.invoke("place-order", {
+        body: {
+          formspree_url: contactContent.formspreeUrl,
+          order,
+          items: bought.map(({ product_id, quantity, starting_stock }) => ({
+            product_id,
+            quantity,
+            starting_stock,
+          })),
+        },
       });
-      if (!res.ok) throw new Error("send failed");
+
+      if (error) {
+        const status = (error.context as Response | undefined)?.status;
+        if (status === 409) {
+          // Something sold out while this form was being filled in.
+          setStockNote(true);
+          toast({
+            title: "Some items are gone",
+            description: "A few items sold out while you were filling this in. Please check your bag.",
+          });
+        } else {
+          setSendError(true);
+          toast({ title: "Order not sent", description: "Please check your connection and try again." });
+        }
+        refreshLiveStock();
+        return;
+      }
+
+      const orderId = String((data as { order_id?: string } | null)?.order_id ?? "");
+      if (!orderId) throw new Error("no order number");
+
       clearCart();
       setConfirmedId(orderId);
+      refreshLiveStock();
       window.scrollTo(0, 0);
     } catch {
       setSendError(true);
@@ -432,6 +488,11 @@ const Checkout = () => {
                     <span data-testid="total">{money(total)}</span>
                   </div>
                 </div>
+                {stockNote && (
+                  <p className="text-sm text-destructive mt-4">
+                    Some items sold out while you were filling this in. Please check your bag and try again.
+                  </p>
+                )}
                 {sendError && <p className="text-sm text-destructive mt-4">Your order could not be sent. Please try again.</p>}
 
                 {/* Contact Info */}
@@ -442,10 +503,10 @@ const Checkout = () => {
                   <p className="text-sm text-muted-foreground">
                     Email us at{" "}
                     <a
-                      href="mailto:hello@maison.com"
+                      href={`mailto:${brand.email}`}
                       className="text-foreground underline"
                     >
-                      hello@maison.com
+                      {brand.email}
                     </a>
                   </p>
                 </div>

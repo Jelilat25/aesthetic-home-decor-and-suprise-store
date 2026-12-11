@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797010770744,
+      "tag": "0000_product_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797010783141,
+      "tag": "0001_product_stock_read_only",
+      "breakpoints": true
+    }
+  ]
+}

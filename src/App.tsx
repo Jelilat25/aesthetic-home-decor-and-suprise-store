@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { Seo } from "./components/Seo";
 import { VisitorTracker } from "./components/VisitorTracker";
+import { LiveStock } from "./components/LiveStock";
 import Index from "./pages/Index";
 import Products from "./pages/Products";
 import ProductDetail from "./pages/ProductDetail";
@@ -29,6 +30,8 @@ const App = () => (
         <Seo />
         {/* Visitor tracking: fill in src/lib/visitorTracking.ts to turn it on */}
         <VisitorTracker />
+        {/* Reads the live "how many are left" numbers from the backend */}
+        <LiveStock />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/products" element={<Products />} />
