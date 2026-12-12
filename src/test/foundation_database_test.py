@@ -231,6 +231,112 @@ class FoundationDatabaseTests(unittest.TestCase):
             self.assertEqual(self.sql("select stock from product_stock where product_id='winter-candle'", database=database), '14')
             self.assertEqual(self.sql('select count(*) from product_stock', database=database), '16')
 
+    @contextmanager
+    def order_request_database(self):
+        with self.protected_stock_database() as database:
+            self.sql((ROOT / 'docs/database/07-order-request-processing.sql').read_text(), database=database)
+            yield database
+
+    def reserve_request_sql(self, request_id=CUSTOMER_A, fingerprint='a' * 64, items=None, contact=False, base=1000):
+        import json
+        if items is None:
+            items = [{'product_id': 'orb-table-lamp', 'quantity': 1}]
+        customer = {'name': 'Fictional Test Customer', 'email': 'fictional@example.invalid', 'country': 'Nigeria'}
+        shipping = {'contact': contact, 'base_minor': base, 'free_over_minor': 50000, 'extras': {'oak-dining-table': 4000}}
+        quote = lambda value: json.dumps(value).replace("'", "''")
+        return f"select public.reserve_order_request('{request_id}', '{fingerprint}', '{quote(items)}'::jsonb, '{quote(customer)}'::jsonb, '{quote(shipping)}'::jsonb);"
+
+    def test_order_request_install_preserves_stock_and_locks_browser_access(self):
+        with self.order_request_database() as database:
+            self.assertEqual(self.sql('select count(*) from order_requests', database=database), '0')
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), '4')
+            for role in ('anon','authenticated'):
+                self.assertIn('permission denied', self.sql('select * from order_requests', role=role, database=database, fails=True))
+                self.assertIn('permission denied', self.sql(self.reserve_request_sql(), role=role, database=database, fails=True))
+                self.assertIn('permission denied', self.sql(f"select finish_order_request('{CUSTOMER_A}','sent')", role=role, database=database, fails=True))
+
+    def test_order_request_uses_trusted_prices_and_deducts_once_on_retry(self):
+        import json
+        with self.order_request_database() as database:
+            first=json.loads(self.sql(self.reserve_request_sql(), role='service_role', database=database))
+            second=json.loads(self.sql(self.reserve_request_sql(), role='service_role', database=database))
+            self.assertTrue(first['claimed']); self.assertFalse(second['claimed'])
+            self.assertEqual(first['reference'],second['reference'])
+            self.assertRegex(first['reference'], r'^JD-\d{6}-[A-F0-9]{32}$')
+            self.assertEqual(first['subtotal_minor'],23600)
+            self.assertEqual(first['shipping_minor'],1000)
+            self.assertEqual(first['total_minor'],24600)
+            self.assertEqual(first['payment_status'],'Pending')
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), '3')
+            self.assertEqual(self.sql('select count(*) from order_requests',database=database),'1')
+
+    def test_order_request_fingerprint_conflict_cannot_take_stock_twice(self):
+        with self.order_request_database() as database:
+            self.sql(self.reserve_request_sql(),role='service_role',database=database)
+            self.assertIn('request_conflict',self.sql(self.reserve_request_sql(fingerprint='b'*64),role='service_role',database=database,fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=database),'3')
+
+    def test_order_request_confirmed_failure_restores_exactly_once(self):
+        with self.order_request_database() as database:
+            self.sql(self.reserve_request_sql(),role='service_role',database=database)
+            for _ in range(2): self.sql(f"select finish_order_request('{CUSTOMER_A}','failed')",role='service_role',database=database)
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=database),'4')
+            self.assertEqual(self.sql('select status from order_requests',database=database),'failed')
+
+    def test_order_request_sent_outcome_cannot_later_restore_stock(self):
+        with self.order_request_database() as database:
+            self.sql(self.reserve_request_sql(),role='service_role',database=database)
+            self.sql(f"select finish_order_request('{CUSTOMER_A}','sent')",role='service_role',database=database)
+            self.assertIn('outcome_conflict',self.sql(f"select finish_order_request('{CUSTOMER_A}','failed')",role='service_role',database=database,fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=database),'3')
+            self.assertEqual(self.sql('select payment_status from order_requests',database=database),'Pending')
+            self.assertIn('check constraint',self.sql("update order_requests set payment_status='Paid'",database=database,fails=True))
+
+    def test_order_request_ambiguous_email_holds_stock_and_no_new_claim(self):
+        import json
+        with self.order_request_database() as database:
+            self.sql(self.reserve_request_sql(),role='service_role',database=database)
+            self.sql(f"select finish_order_request('{CUSTOMER_A}','uncertain')",role='service_role',database=database)
+            retry=json.loads(self.sql(self.reserve_request_sql(),role='service_role',database=database))
+            self.assertFalse(retry['claimed']);self.assertEqual(retry['status'],'uncertain')
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=database),'3')
+
+    def test_order_request_sold_out_bag_creates_no_request_or_partial_deduction(self):
+        with self.order_request_database() as database:
+            items=[{'product_id':'arc-pendant','quantity':1},{'product_id':'rattan-accent-chair','quantity':1}]
+            self.assertIn('not_available',self.sql(self.reserve_request_sql(items=items),role='service_role',database=database,fails=True))
+            self.assertEqual(self.sql('select count(*) from order_requests',database=database),'0')
+            self.assertEqual(self.sql("select stock from product_stock where product_id='arc-pendant'",database=database),'4')
+
+    def test_order_request_free_shipping_keeps_heavy_extra(self):
+        import json
+        with self.order_request_database() as database:
+            result=json.loads(self.sql(self.reserve_request_sql(items=[{'product_id':'oak-dining-table','quantity':1}]),role='service_role',database=database))
+            self.assertEqual(result['subtotal_minor'],285000)
+            self.assertEqual(result['shipping_minor'],4000)
+            self.assertEqual(result['total_minor'],289000)
+
+    def test_order_request_contact_shipping_adds_no_fee(self):
+        import json
+        with self.order_request_database() as database:
+            result=json.loads(self.sql(self.reserve_request_sql(contact=True),role='service_role',database=database))
+            self.assertTrue(result['contact_for_shipping']);self.assertEqual(result['shipping_minor'],0)
+            self.assertEqual(result['total_minor'],23600)
+
+    def test_order_request_concurrent_duplicate_deducts_once(self):
+        import json
+        with self.order_request_database() as database:
+            command=['psql','-X','-qAt','-v','ON_ERROR_STOP=1','-h',str(self.folder),'-U','foundation_owner','-d',database]
+            first=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            first.stdin.write('begin;'+self.reserve_request_sql()+'select pg_sleep(0.2);commit;')
+            first.stdin.close()
+            second=self.sql(self.reserve_request_sql(),role='service_role',database=database)
+            first_output=first.stdout.read();error=first.stderr.read();first.stdout.close();first.stderr.close();self.assertEqual(first.wait(),0,error)
+            result_a=json.loads(next(line for line in first_output.splitlines() if line.startswith('{')))
+            result_b=json.loads(second)
+            self.assertEqual(sorted([result_a['claimed'],result_b['claimed']]),[False,True])
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=database),'3')
+
     def test_all_eight_tables_have_rls(self):
         self.assertEqual(self.sql("select count(*) from pg_tables where schemaname='public' and rowsecurity"), "8")
 
