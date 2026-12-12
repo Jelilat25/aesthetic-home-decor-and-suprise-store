@@ -29,9 +29,14 @@ describe("shop checkout tracking",()=>{
     expect(deps.finish).toHaveBeenCalledWith(id,"sent");
   });
   it("attaches a signed-in purchase to the server-validated user, never a supplied ID",async()=>{
-    const {handle,deps}=checkout({validateAccount:vi.fn(async()=>({id:userId,email:"member@example.invalid",inboxProven:false}))});
+    const {handle,deps}=checkout({validateAccount:vi.fn(async()=>({id:userId,email:"guest@example.invalid",inboxProven:false}))});
     expect((await handle(request({...body,account_token:"verified-by-service",user_id:"attacker"}))).status).toBe(200);
     expect(deps.reserve).toHaveBeenCalledWith(expect.objectContaining({p_account_user_id:userId}));
+  });
+  it("keeps a different checkout email as a guest rather than attaching the browser's signed-in account",async()=>{
+    const {handle,deps}=checkout({validateAccount:vi.fn(async()=>({id:userId,email:"member@example.invalid",inboxProven:false}))});
+    expect((await handle(request({...body,account_token:"member-session"}))).status).toBe(200);
+    expect(deps.reserve).toHaveBeenCalledWith(expect.objectContaining({p_account_user_id:null,p_snapshot:expect.objectContaining({email:"guest@example.invalid"})}));
   });
   it("rejects invalid account authorization before reserving stock",async()=>{
     const {handle,deps}=checkout();
@@ -71,6 +76,12 @@ function tracking(overrides: Partial<TrackingDependencies> = {}) {
   return {deps,handle:createShopTracking(deps,{})};
 }
 describe("private account and guest tracking",()=>{
+  it("never mixes a different email's guest capability or previously mislinked purchase into account history",async()=>{
+    const other = {...row,id:"other",snapshot:{...row.snapshot,email:"other@example.invalid"}};
+    const {handle}=tracking({validateAccount:vi.fn(async()=>({id:userId,email:"guest@example.invalid",inboxProven:false})),
+      byAccount:vi.fn(async()=>[row,other]),byCapability:vi.fn(async()=>[other])});
+    expect((await (await handle(request({account_token:"valid",tracking_token:"a".repeat(64)}))).json()).orders).toEqual([row]);
+  });
   it("does not give access based on a matching email or order number alone",async()=>{
     const {handle,deps}=tracking();
     expect((await handle(request({email:"guest@example.invalid",reference:"JD-TEST"}))).status).toBe(401);

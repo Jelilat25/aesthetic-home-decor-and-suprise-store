@@ -19,5 +19,6 @@
 - Cloud checkout atomically reserves stock and persists requests in locked shop_order_tracking/shop_customers, using stable request IDs and hashed HMAC order capabilities; this prevents repeat deductions and permits guest tracking without authentication.
 - Keep the public account authority in supabase/functions/_shared/accountAuthority.ts for browser and Cloud validation; remote token validation precedes any use of signed OTP authentication-method claims.
 - Keep guest order access in origin-scoped session storage, not URLs, and clear it on sign-out; this avoids leaking private links through referrers or exposing another customer's history from a typed email.
+- Require normalized checkout email to match the validated account email before attaching orders; filter account history by that email and show mismatched per-order guest access separately, so shared browsers cannot mix customer histories.
 
 - Password recovery stays on the separate account client and public reset-password page; require its PASSWORD_RECOVERY event and a revalidated user before updating without a current password. Guest buyers return through inbox sign-in links, never a typed email lookup.

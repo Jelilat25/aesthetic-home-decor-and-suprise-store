@@ -1,8 +1,11 @@
 # Current tasks
 
+- [x] Fix checkout/account email isolation on shared browsers: matching normalized email required for attachment; mismatched guest access stays separate; account history filters mismatched records. Both functions deployed, 112 tests pass, real local handlers/SQL phone and desktop checkout-to-account flows pass with fictional auth/email. No live purchases or stock changes.
+- [ ] Reconcile any previously wrong-account-linked purchases; requires controlled ownership verification, not automatic reassignment from a typed email.
+
 - [x] Add forgotten-password recovery and clear passwordless return access for guest buyers. Recovery requires a PASSWORD_RECOVERY session and revalidated user; guest buyers keep inbox-link access. Six new recovery tests pass.
 - [x] Restyle Account with separate purchase, payment, delivery progress and shipping-detail sections; phone/desktop checks passed with fictional service responses, including reset, sign-out and password re-entry. All 107 website tests pass; no real orders, emails or stock changes.
-- [ ] Owner allows the full /reset-password addresses in the separate account service and checks real reset-email delivery/return; blocked on owner-controlled settings and inbox access.
+- [ ] Owner reports reset redirect addresses added; real reset-email delivery/return still needs owner-controlled inbox verification.
 
 - [x] Simplify account access: small optional verification notice at the top, customer-initiated email-link access, auth-lock-safe session refresh and honest order-loading errors; immediate sign-in requires the separate project's mandatory confirmation setting to be disabled.
 - [x] Explain where the owner can find Confirm email in the separate project's Authentication → Sign In / Providers → Email settings; current public settings still show confirmation required, and owner save/new-signup verification remains pending.

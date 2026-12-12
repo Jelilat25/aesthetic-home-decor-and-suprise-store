@@ -52,6 +52,8 @@ export function createShopCheckout(deps: ShopCheckoutDependencies, cors: Record<
     if (body.account_token) {
       account = await deps.validateAccount(body.account_token);
       if (!account) return json({error:"Please sign in again, or sign out to order as a guest."},401);
+      // A shared browser's session must not identify a different checkout email.
+      if (account.email.trim().toLowerCase() !== order.email) account = null;
     }
     try {
       const tracking_token = await deps.token(id);

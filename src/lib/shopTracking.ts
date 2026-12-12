@@ -41,8 +41,8 @@ export function mapTrackedOrder(row: ShopTrackingRow): AccountOrder {
     },
   };
 }
-export async function loadTrackedShopOrders(): Promise<ShopTrackingResult> {
-  const account_token = await accountOrderToken();
+export async function loadTrackedShopOrders(guestOnly = false): Promise<ShopTrackingResult> {
+  const account_token = guestOnly ? "" : await accountOrderToken();
   const tracking_token = orderAccessToken();
   if (!account_token && !tracking_token) return {orders:[],guestName:"",guestEmail:"",inboxProven:false};
   const { data,error } = await supabase.functions.invoke("shop-order-history",{

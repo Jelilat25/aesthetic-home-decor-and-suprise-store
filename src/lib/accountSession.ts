@@ -117,7 +117,8 @@ export const onAccountChange = (handler: () => void) => {
   // Auth callbacks run while the client's session lock is held. Read the
   // session only after it is released, otherwise signup can stall.
   let active = true;
-  const { data } = accountClient.auth.onAuthStateChange(() => {
+  const { data } = accountClient.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_IN") forgetOrderAccess();
     setTimeout(() => { if (active) handler(); }, 0);
   });
   return () => {
@@ -144,6 +145,7 @@ export const createAccount = async (
     return { ok: false, needsConfirmation: false, message: friendlyMessage(error.message) };
   }
   // No session yet means the project is waiting for the customer's email click.
+  if (data.session) forgetOrderAccess();
   return { ok: true, needsConfirmation: !data.session, message: "" };
 };
 
@@ -156,6 +158,7 @@ export const signInToAccount = async (
   if (error) {
     return { ok: false, needsConfirmation: false, message: friendlyMessage(error.message) };
   }
+  forgetOrderAccess();
   return { ok: true, needsConfirmation: false, message: "" };
 };
 

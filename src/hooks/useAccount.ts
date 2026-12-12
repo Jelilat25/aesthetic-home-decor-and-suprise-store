@@ -38,14 +38,16 @@ export const useAccount = (): AccountState => {
     setLoadError(false);
     try {
     const user = await currentAccountUser();
-    if (!user) {
+    const guest = orderAccessToken() ? await loadTrackedShopOrders(true) : null;
+    const separateGuest = Boolean(guest?.guestEmail && guest.guestEmail.trim().toLowerCase() !== user?.email?.trim().toLowerCase());
+    if (!user || separateGuest) {
       setUserId(null);
       setEmail("");
       setProfile(null);
       setOrders([]);
       setHasOrderAccess(Boolean(orderAccessToken()));
       if (orderAccessToken()) {
-        const shop = await loadTrackedShopOrders();
+        const shop = guest ?? await loadTrackedShopOrders(true);
         setEmail(shop.guestEmail);
         setProfile({id:"guest",displayName:shop.guestName,phone:"",recordMissing:false});
         setOrders(shop.orders);

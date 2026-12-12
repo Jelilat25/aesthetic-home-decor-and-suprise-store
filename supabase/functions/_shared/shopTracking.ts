@@ -34,7 +34,8 @@ export function createShopTracking(deps: TrackingDependencies, cors: Record<stri
       if (typeof body.tracking_token === "string" && /^[0-9a-f]{64}$/.test(body.tracking_token)) {
         for (const order of await deps.byCapability(await deps.hash(body.tracking_token))) orders.set(order.id,order);
       } else if (!account) return reply({error:"Use your private order access or sign in."},401);
-      const visible = [...orders.values()].filter(o => o.request_status !== "failed")
+      const visible = [...orders.values()].filter(o => o.request_status !== "failed" &&
+        (!account || (o.snapshot.email ?? "").trim().toLowerCase() === account.email.trim().toLowerCase()))
         .sort((a,b) => b.created_at.localeCompare(a.created_at));
       return reply({orders:visible, inbox_proven:account?.inboxProven ?? false});
     } catch { return reply({error:"Your orders could not be loaded. Please try again."},503); }

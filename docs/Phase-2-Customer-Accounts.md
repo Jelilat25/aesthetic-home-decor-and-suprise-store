@@ -108,7 +108,7 @@ The capability grants access only to that order, not all orders for a typed emai
 It is cleared on sign-out/closing order access and is never placed in URLs.
 
 Signed-in customers' new requests are linked to the account ID validated by
-the separate account service. They appear alongside any existing orders in the
+the separate account service only when the normalized checkout email matches that account email. A different checkout email remains a private guest purchase and is displayed separately, never merged into the browser's signed-in account. Account history also checks the saved order email, hiding previously mismatched associations. New sign-in clears old guest access. They appear alongside any existing orders in the
 separate database. Customers can refresh status; new requests begin at
 **Awaiting Payment / Pending**, and no customer action marks them paid.
 
@@ -206,3 +206,7 @@ existing account at checkout.
 - It has no administrator dashboard and no payment
   status changes.
 - The published GitHub site only shows this page after the next deploy.
+
+### Shared-browser email isolation verification
+
+112 website tests pass, including regressions that first reproduced both the wrong-account attachment and mixed history. Phone and desktop checks used the real checkout/tracking handlers and a disposable local database: sign in as A, purchase with A, purchase with B, reload B-only guest access, close access to A-only history, and sign in as B to see B-only history. Authentication and email transport were fictional, not real external sign-in or email delivery. Both Cloud functions were deployed. No live orders, stock or email were changed by these checks. Previously misassigned records are hidden from mismatched accounts, not automatically reassigned; recovery needs a controlled ownership reconciliation.
