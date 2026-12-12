@@ -12,7 +12,11 @@ The first executable setup is available in [database/01-foundation.sql](database
 
 ## Your next step — customer privacy testing
 
-The owner confirmed no accounts exist yet. Create two temporary test customer accounts through the separate project's authentication user-management screen, using email addresses you control and private, unique passwords. Leave email-confirmation settings unchanged and complete any required confirmation. Share only the two user IDs for account-specific privacy checks, never passwords or tokens. We will use controlled test records to check that each customer can see only their own records; no website account pages, administrator assignments or connection changes are needed for this preparation. Do not use real customer data for test fixtures.
+The owner created two temporary test accounts and supplied their user IDs, without passwords or keys. The next script is [database/03-test-customer-privacy.sql](database/03-test-customer-privacy.sql); the downloadable copy supplied in chat already contains the owner's IDs. The repository copy uses local fixture IDs which must be replaced before external use.
+
+Open a new query in the same separate project's SQL Editor, clear any existing text and paste the entire personalised script, including the final `rollback;`. Run once and share the Customer A and Customer B result tables: six rows each, both `*_ok` columns true. If only one result is visible, report which customer is shown rather than rerunning fragments. If an error occurs, run `rollback;` alone to close an aborted transaction and share the error; never delete tables.
+
+This creates fictional application records only within one transaction, switches to the restricted customer role for each identity, and then rolls back every test change. It never modifies managed authentication records or stock, never assigns administrators, and never switches the website connection. It tests actual SQL policies using simulated identity claims, not real sign-in or API sessions; those tests remain pending. The updated local suite passed 16 tests, including all twelve privacy rows and confirmation that test records were removed. Destination results still await the owner.
 
 ## Completed checks — policies and browser grants
 
@@ -127,4 +131,4 @@ The final Phase 1 report must list created/reused tables, applied security rules
 
 ## What is still blocked
 
-You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections. Actual destination customer-isolation and API tests, trusted-server configuration, stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently inspect that destination. The next input is confirmation of two temporary test accounts. No privileged key pasted into chat fixes the access limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
+You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections plus two test account IDs. The next input is the Step 3 privacy results. Real sign-in/API tests, staff access, trusted-server configuration, stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently inspect that destination. No privileged key pasted into chat fixes the access limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.

@@ -105,6 +105,22 @@ class FoundationDatabaseTests(unittest.TestCase):
     def test_all_eight_tables_have_rls(self):
         self.assertEqual(self.sql("select count(*) from pg_tables where schemaname='public' and rowsecurity"), "8")
 
+    def test_owner_privacy_script_checks_both_customers_and_rolls_back(self):
+        before = self.sql("select count(*) from orders")
+        result = self.sql((ROOT / "docs/database/03-test-customer-privacy.sql").read_text())
+        rows = [line.split("|") for line in result.splitlines() if line.startswith("Customer ")]
+        self.assertEqual(len(rows), 12)
+        for customer in ("Customer A", "Customer B"):
+            customer_rows = [row for row in rows if row[0] == customer]
+            self.assertEqual({row[1] for row in customer_rows}, {
+                "profiles", "user_roles", "orders", "order_items", "payments", "order_status_history"
+            })
+            for row in customer_rows:
+                self.assertEqual(row[2:], ["t", "t"], row)
+        self.assertEqual(self.sql("select count(*) from orders"), before)
+        self.assertEqual(self.sql("select count(*) from products where id='privacy-check-only'"), "0")
+        self.assertEqual(self.sql("select count(*) from orders where reference like 'PRIVACY-CHECK-%'"), "0")
+
     def test_anonymous_only_sees_active_catalogue_and_stock(self):
         self.assertEqual(self.sql("select id from products order by id", role="anon"), "test-active")
         self.assertEqual(self.sql("select stock from product_stock", role="anon"), "2")
