@@ -26,8 +26,10 @@ No purchase was submitted, no email was sent, no stock was changed, and no websi
 
 ## Current blockers
 
-Guest checkout and private tracking have now been prepared, not deployed: follow [Steps 11–12](database/Steps-11-12-Shop-Operation.md). All 122 website/handler tests and ten disposable database tests passed, including complete standalone editor bundles. Phone/desktop checkout-to-account flows passed with real local SQL and fictional auth/email; no live records were changed. Public checkout defaults paused until SHOP_ORDERS_ENABLED is explicitly true.
+Guest checkout and private tracking have been prepared locally. The owner applied Step 11 in the separate destination on 2026-12-12 and reported all four checks true: customer privacy, request privacy, blocked browser operations and allowed server operations. This is an owner-reported destination result, not independent inspection. Step 12 deployment is next: follow [Steps 11–12](database/Steps-11-12-Shop-Operation.md), keep checkout paused, and verify the expected paused/history error responses before any purchase.
 
-Deployment and privileged inspection of the destination require the owner or an authorized external management connection; this project's database tools manage Cloud, not the separate destination. Real sign-in/inbox checks require controlled customer access. Abuse protection, historical tracking preservation and final stock reconciliation still precede cutover. Do not provide passwords or private keys in chat.
+All 122 website/handler tests and ten disposable database tests passed, including complete standalone editor bundles. Phone/desktop checkout-to-account flows passed with real local SQL and fictional auth/email; no live records were changed. Public checkout defaults paused until SHOP_ORDERS_ENABLED is explicitly true.
+
+Deployment and privileged inspection of the destination require the owner or an authorized external management connection; this project's database tools manage Cloud, not the separate destination. Real sign-in/inbox checks require controlled customer access. Controlled destination acceptance, abuse protection, historical tracking preservation and final stock reconciliation still precede cutover. Do not provide passwords or private keys in chat.
 
 The shop is therefore **not yet ready for a connection switch**. New feature phases remain deferred while these operating checks are completed.
