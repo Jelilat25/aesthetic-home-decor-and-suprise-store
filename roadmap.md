@@ -6,7 +6,8 @@
 - [x] Review owner-reported destination checks: all ten policy definitions match Step 1; eight tables have RLS, expected public/customer SELECT grants and no whole-table browser writes; role-helper execution and protected-column checks all returned true. Actual account isolation is not yet tested.
 - [x] Owner created two temporary destination test accounts and supplied their user IDs; no credentials requested or received.
 - [x] Owner reported Customer B passed all six private-table checks in Step 3 using simulated claims; Customer A's result was not included.
-- [ ] Owner to run revised docs/database/03-test-customer-privacy.sql (personalised Step 3 v2 copy) and share its single twelve-row result containing both customers. All fictional records still roll back; Customer A's destination result remains unverified.
+- [x] Owner ran Step 3 v2 and reported all twelve rows passed: both customers can see their own test records and cannot see the other's across six private tables. These are restricted-role simulated-claim database tests, not real sign-in/API verification; fictional records roll back.
+- [ ] Destination anonymous API checks await the owner's separate-project publishable/anon key (never a secret/service-role key). Use it for isolated checks only; do not alter the website connection. Real signed-in tests require a separate safe credential/session process.
 - [ ] Phase 1 separate-account foundation: real sign-in/API tests, staff access, trusted-server grants/function configuration, stock transfer, order-function deployment and the connection switch remain pending. Current tools only reach Cloud; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 

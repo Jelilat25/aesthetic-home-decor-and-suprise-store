@@ -10,13 +10,17 @@ The current website remains unchanged. Its order requests and shared stock still
 
 The first executable setup is available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. You confirmed eight RLS-enabled tables, supplied all ten matching policy definitions, and reported expected table grants and passing column/role-helper checks. These are owner-reported catalogue results; actual customer access still needs verification, so Phase 1 is not complete.
 
-## Your next step — customer privacy testing
+## Your next step — isolated public connection checks
+
+Both customers' SQL privacy checks have now passed according to the owner's supplied results. Supply only the separate project's public publishable key (or legacy anon key) for isolated anonymous API checks. Do not supply secret/service-role keys. This does not connect or switch the website and does not establish real customer sign-in; authenticated tests need a separate safe session process. Stock and function transfer remain pending.
+
+## Completed step — customer SQL privacy testing
 
 The owner created two temporary test accounts and supplied their user IDs, without passwords or keys. The next script is [database/03-test-customer-privacy.sql](database/03-test-customer-privacy.sql); the downloadable copy supplied in chat already contains the owner's IDs. The repository copy uses local fixture IDs which must be replaced before external use.
 
-The owner reported all six Customer B rows passed; Customer A's output was not included. The revised Step 3 v2 returns both customers in one final result, avoiding editors which show only the final result set. Open a new query in the same separate project's SQL Editor, clear any existing text and paste the entire personalised v2 script, including the final `rollback;`. Run once and share its twelve-row table: six rows per customer, both `*_ok` columns true. If an error occurs, run `rollback;` alone to close an aborted transaction and share the error; never delete tables.
+The owner ran the revised Step 3 v2 and supplied twelve passing rows: six per customer, both `*_ok` columns true. The revised script returns both customers in one final result, avoiding editors which show only the final result set. No further rerun is needed for this step. For any later test, run the entire file alone, including its final `rollback;`; if an error occurs, run `rollback;` alone to close an aborted transaction and share the error, never delete tables.
 
-This creates fictional application records only within one transaction, switches to the restricted customer role for each identity, and then rolls back every test change. It never modifies managed authentication records or stock, never assigns administrators, and never switches the website connection. It tests actual SQL policies using simulated identity claims, not real sign-in or API sessions; those tests remain pending. Customer B's passing destination result is owner-reported; the combined result still awaits the owner.
+This creates fictional application records only within one transaction, switches to the restricted customer role for each identity, and then rolls back every test change. It never modifies managed authentication records or stock, never assigns administrators, and never switches the website connection. It tests actual SQL policies using simulated identity claims, not real sign-in or API sessions; those tests remain pending. Both customers' passing destination SQL results are owner-reported. The revised local suite passed 17 tests, including combined-result and rollback checks.
 
 ## Completed checks — policies and browser grants
 
@@ -131,4 +135,4 @@ The final Phase 1 report must list created/reused tables, applied security rules
 
 ## What is still blocked
 
-You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections plus two test account IDs. The next input is the Step 3 privacy results. Real sign-in/API tests, staff access, trusted-server configuration, stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently inspect that destination. No privileged key pasted into chat fixes the access limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
+You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections and both customers' passing SQL privacy results. Isolated anonymous API checks await the public publishable/anon key. Real sign-in/API tests, staff access, trusted-server configuration, stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently manage that destination. No privileged key pasted into chat fixes the management limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
