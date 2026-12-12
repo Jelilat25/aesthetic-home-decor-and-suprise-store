@@ -12,7 +12,7 @@ The first executable setup is available in [database/01-foundation.sql](database
 
 ## Your next step — customer privacy testing
 
-Confirm whether two temporary test customer accounts exist in the separate project. We will use them for controlled checks that each customer can see only their own records; account passwords and tokens must remain private. No website account pages, administrator assignments or connection changes are needed for this preparation. Do not use real customer data for test fixtures.
+The owner confirmed no accounts exist yet. Create two temporary test customer accounts through the separate project's authentication user-management screen, using email addresses you control and private, unique passwords. Leave email-confirmation settings unchanged and complete any required confirmation. Share only the two user IDs for account-specific privacy checks, never passwords or tokens. We will use controlled test records to check that each customer can see only their own records; no website account pages, administrator assignments or connection changes are needed for this preparation. Do not use real customer data for test fixtures.
 
 ## Completed checks — policies and browser grants
 
