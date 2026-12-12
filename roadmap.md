@@ -12,7 +12,7 @@
 - [x] Prepared Step 5's server-only stock helper; all 28 local database tests passed, including seven new stock-helper tests. No destination or Cloud writes from this assistant.
 - [x] Owner ran Step 5 in the separate project and reported all four permission checks true: helper exists, anonymous/customer execution blocked and trusted-server execution allowed. These are owner-reported permission inspections, not real order/email tests.
 - [x] Prepared Step 6's first external place-order deployment as a readiness-only gate: eleven handler tests, two runtime checks of the editor bundle, and all 29 local SQL tests passed. Empty-input probe preserves all stock quantities/timestamps. Cloud function and website unchanged.
-- [ ] Owner to deploy Step 6 in the separate account and share Test/Invoke POST results for {"action":"check"}; server readiness and destination deployment remain unverified until then. Order acceptance remains disabled.
+- [x] Owner deployed Step 6 in the separate account and supplied Test/Invoke results: catalogue_ready_ok, stock_ready_ok, stock_helper_reachable_ok and ready are true; orders_enabled is false as intended. This is owner-reported real function invocation, not independent inspection or order/email acceptance testing.
 - [ ] Phase 1 separate-account foundation: real sign-in/API tests, staff access, trusted-server configuration, final stock reconciliation, order-function deployment and the connection switch remain pending. External deployment needs owner action; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 
