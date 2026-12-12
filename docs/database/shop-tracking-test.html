@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Jelilat Decor — Separate Shop Checkout and Tracking Test</title>
+<style>
+:root{--background:#f4f6f5;--surface:#fff;--ink:#172b25;--muted:#52645e;--accent:#17644c;--border:#b8c8c1;--warning:#754313;--pass:#155e3f;--fail:#8c2f2f}
+*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:32px auto;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+h1{font-size:26px;margin-top:0}h2{font-size:19px;margin-top:28px}h3{font-size:16px}
+section{border-top:1px solid var(--border);margin-top:24px;padding-top:20px}
+label{display:block;margin:12px 0}input:not([type=checkbox]){display:block;width:100%;padding:10px;margin-top:4px;border:1px solid var(--border);border-radius:4px;font:inherit}
+button{background:var(--accent);color:var(--surface);border:0;border-radius:4px;padding:9px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:flex-start;border-top:1px dashed var(--border);padding:10px 0;margin:0}
+.row button{flex:0 0 auto;min-width:132px}.result{flex:1 1 auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:14px}
+.pass{color:var(--pass)}.fail{color:var(--fail)}
+small{color:var(--muted)}.warning{color:var(--warning)}
+pre{background:var(--background);border:1px solid var(--border);padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>Separate shop checkout and tracking test</h1>
+<p>Separate preparation project only. Your working shop is not connected to this page and is not affected by anything here.</p>
+<p class="warning">Checks 2, 4, 5, 9 and 11 can take stock in the <strong>separate project</strong> and send a real Formspree email. No payment is taken. Do not fulfil any order created here. Checks 1, 3, 6, 7, 10 and 12 change nothing.</p>
+<p>Run the checks in order. Each check sends one request and never retries on its own. Private order access is kept only in this open page, is never printed, and must never be pasted into chat.</p>
+<label><input id="ack" type="checkbox"> I have deployed Step 12, set <strong>SHOP_ORDERS_ENABLED</strong> to <strong>true</strong> in the separate project, and understand these checks affect that project's preparation stock and Formspree inbox.</label>
+
+<section><h2>Guest checks</h2>
+<p class="row"><button id="b1" type="button">1 Sold out</button><span class="result" id="r1">Not run. Expects a sold-out item to be refused with HTTP 409, taking no stock and sending no email.</span></p>
+<p class="row"><button id="b2" type="button">2 Order A</button><span class="result" id="r2">Not run. Expects HTTP 200, an order reference and private order access.</span></p>
+<p class="row"><button id="b3" type="button">3 Read back A</button><span class="result" id="r3">Not run. Expects exactly one order, matching order A.</span></p>
+<p class="row"><button id="b4" type="button">4 Repeat A</button><span class="result" id="r4">Not run. Expects the same reference again, with no second email and no further stock drop.</span></p>
+<p class="row"><button id="b5" type="button">5 Order B</button><span class="result" id="r5">Not run. A second email address and a different product. Expects HTTP 200 and its own private access.</span></p>
+<p class="row"><button id="b6" type="button">6 Isolation</button><span class="result" id="r6">Not run. Expects A's access to show only A and B's access to show only B.</span></p>
+<p class="row"><button id="b7" type="button">7 Email only</button><span class="result" id="r7">Not run. Expects a typed email alone to be refused with HTTP 401.</span></p>
+</section>
+
+<section><h2>Signed-in checks (optional)</h2>
+<p>Use one of your two temporary test-customer accounts. Never enter a database key here, and never send a password or token in chat.</p>
+<form id="login"><label>Email<input id="email" type="email" required autocomplete="off"></label><label>Password<input id="password" type="password" required autocomplete="off"></label><button id="signin" type="submit">Sign in</button></form>
+<p id="session" role="status">Not signed in.</p>
+<p class="row"><button id="b9" type="button">9 Order as A</button><span class="result" id="r9">Not run. Places an order using the signed-in email. Expects HTTP 200.</span></p>
+<p class="row"><button id="b10" type="button">10 Account list</button><span class="result" id="r10">Not run. Expects the signed-in account's own list to contain check 9's order.</span></p>
+<p class="row"><button id="b11" type="button">11 Other email</button><span class="result" id="r11">Not run. Places an order with a different email while signed in. Expects HTTP 200 and its own private access.</span></p>
+<p class="row"><button id="b12" type="button">12 Keep apart</button><span class="result" id="r12">Not run. Expects the account list to hold check 9 only, and check 11's access to hold check 11 only.</span></p>
+</section>
+
+<section>
+<button id="clear" type="button">Clear everything</button>
+<small>Sign-in and private order access live only in this open page. Nothing is saved in the browser. Close this page when you finish, then set <strong>SHOP_ORDERS_ENABLED</strong> back to <strong>false</strong> unless you are still testing.</small>
+</section>
+</main>
+<script>
+(() => {
+  const destination = 'https://rwawtjrguggfivjcjoyp.supabase.co';
+  const publicKey = 'sb_publishable_WM88XWJYfEumbvc8-lg1UA_YSWzkYgl';
+  const permittedAccounts = new Set(['d7124b38-2412-49e3-881f-fd0afe4b1e39', 'cb4e2fc6-8df4-4fe7-99b0-4f23a4633f79']);
+  const emailA = 'fictional-checkout-a@example.invalid';
+  const emailB = 'fictional-checkout-b@example.invalid';
+  const ids = {
+    soldOut: '843b13b8-6fdd-4438-9fff-6e62cbc2f7ba',
+    guestA: '10a90b05-727b-4574-a00a-42998631c806',
+    guestB: 'f7d60117-c233-4133-a66d-564d6aecae69',
+    account: '9cfa48b7-558b-4484-a9b9-4a2f17d3a8e6',
+    different: 'f79f98c4-ba4f-40ff-a8b0-a182753d5211'
+  };
+  const state = { aToken: '', bToken: '', aRef: '', bRef: '', acctToken: '', acctEmail: '', acctRef: '', diffRef: '', diffTracking: '' };
+  let busy = false;
+
+  const el = id => document.getElementById(id);
+  const acknowledged = () => el('ack').checked;
+
+  function customer(name, email) {
+    return { name, email, phone: '', address: 'Fictional test address — not for delivery',
+      city: 'Lagos', state: 'Lagos', postalCode: '', country: 'Nigeria',
+      notes: 'SEPARATE SHOP TEST ONLY. Do not fulfil or request payment.' };
+  }
+  function order(request_id, email, product_id, quantity, account_token) {
+    const body = { request_id, order: customer('Fictional Shop Test Customer', email), items: [{ product_id, quantity }] };
+    if (account_token) body.account_token = account_token;
+    return body;
+  }
+
+  async function post(name, payload) {
+    const response = await fetch(`${destination}/functions/v1/${name}`, {
+      method: 'POST', credentials: 'omit',
+      headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), signal: AbortSignal.timeout(25000)
+    });
+    let data = null;
+    try { data = await response.json(); } catch { data = null; }
+    return { status: response.status, data };
+  }
+
+  function redact(value) {
+    if (!value || typeof value !== 'object') return value;
+    if (Array.isArray(value)) return value.map(redact);
+    const copy = { ...value };
+    if ('tracking_token' in copy) copy.tracking_token = '[private order access — kept in this page, not shown]';
+    return copy;
+  }
+  const describe = result => `HTTP ${result.status}\n${JSON.stringify(redact(result.data), null, 2)}`;
+  const references = result => (Array.isArray(result.data?.orders) ? result.data.orders : []).map(o => o.reference);
+
+  function verdict(id, ok, headline, detail) {
+    const node = el(id);
+    node.className = 'result ' + (ok ? 'pass' : 'fail');
+    node.textContent = `${ok ? 'PASS' : 'FAIL'} — ${headline}${detail ? '\n' + detail : ''}`;
+  }
+
+  async function run(button, id, task) {
+    if (busy) return;
+    if (!acknowledged()) { el(id).textContent = 'Tick the acknowledgement at the top first.'; return; }
+    busy = true; el(button).disabled = true; el(id).textContent = 'Running…';
+    try { await task(); }
+    catch { verdict(id, false, 'The separate project could not be reached. Nothing was retried — share this message.'); }
+    finally { el(button).disabled = false; busy = false; }
+  }
+
+  async function place(id, request_id, email, product_id, account_token) {
+    const result = await post('place-order', order(request_id, email, product_id, 1, account_token));
+    const reference = typeof result.data?.order_id === 'string' ? result.data.order_id : '';
+    const token = typeof result.data?.tracking_token === 'string' ? result.data.tracking_token : '';
+    const ok = result.status === 200 && /^JD-/.test(reference) && /^[0-9a-f]{64}$/.test(token);
+    verdict(id, ok, ok ? `Order ${reference} accepted and private order access received` :
+      'This order did not complete cleanly. Stop and share this result — do not create a new request ID.', describe(result));
+    return { ok, reference, token };
+  }
+
+  const checks = {
+    b1: () => run('b1', 'r1', async () => {
+      const result = await post('place-order', order(ids.soldOut, emailA, 'rattan-accent-chair', 1));
+      verdict('r1', result.status === 409, result.status === 409 ?
+        'Sold-out item refused before any stock or email' : 'Sold-out item was not refused as expected', describe(result));
+    }),
+    b2: () => run('b2', 'r2', async () => {
+      const placed = await place('r2', ids.guestA, emailA, 'sculptural-vase');
+      if (placed.ok) { state.aToken = placed.token; state.aRef = placed.reference; }
+    }),
+    b3: () => run('b3', 'r3', async () => {
+      if (!state.aToken) { verdict('r3', false, 'Run check 2 first.'); return; }
+      const result = await post('shop-order-history', { tracking_token: state.aToken });
+      const refs = references(result);
+      const ok = result.status === 200 && refs.length === 1 && refs[0] === state.aRef;
+      verdict('r3', ok, ok ? `One order visible: ${state.aRef}` : 'Order A did not read back as expected', describe(result));
+    }),
+    b4: () => run('b4', 'r4', async () => {
+      if (!state.aRef) { verdict('r4', false, 'Run check 2 first.'); return; }
+      const result = await post('place-order', order(ids.guestA, emailA, 'sculptural-vase', 1));
+      const ok = result.status === 200 && result.data?.order_id === state.aRef;
+      verdict('r4', ok, ok ? 'Identical repeat returned the same order — confirm exactly one Formspree email and no further stock drop' :
+        'The repeat did not return the original order', describe(result));
+    }),
+    b5: () => run('b5', 'r5', async () => {
+      const placed = await place('r5', ids.guestB, emailB, 'winter-candle');
+      if (placed.ok) { state.bToken = placed.token; state.bRef = placed.reference; }
+    }),
+    b6: () => run('b6', 'r6', async () => {
+      if (!state.aToken || !state.bToken) { verdict('r6', false, 'Run checks 2 and 5 first.'); return; }
+      const a = await post('shop-order-history', { tracking_token: state.aToken });
+      const b = await post('shop-order-history', { tracking_token: state.bToken });
+      const aRefs = references(a), bRefs = references(b);
+      const ok = aRefs.includes(state.aRef) && !aRefs.includes(state.bRef) &&
+                 bRefs.includes(state.bRef) && !bRefs.includes(state.aRef);
+      verdict('r6', ok, ok ? 'Each private access shows only its own order' : 'The two private accesses overlapped',
+        `A access: ${aRefs.join(', ') || 'none'}\nB access: ${bRefs.join(', ') || 'none'}`);
+    }),
+    b7: () => run('b7', 'r7', async () => {
+      const result = await post('shop-order-history', { email: emailA });
+      verdict('r7', result.status === 401, result.status === 401 ?
+        'A typed email alone cannot open order history' : 'A typed email alone was not refused', describe(result));
+    }),
+    b9: () => run('b9', 'r9', async () => {
+      if (!state.acctToken) { verdict('r9', false, 'Sign in first.'); return; }
+      const placed = await place('r9', ids.account, state.acctEmail, 'serving-bowl', state.acctToken);
+      if (placed.ok) { state.acctRef = placed.reference; }
+    }),
+    b10: () => run('b10', 'r10', async () => {
+      if (!state.acctToken || !state.acctRef) { verdict('r10', false, 'Run check 9 first.'); return; }
+      const result = await post('shop-order-history', { account_token: state.acctToken });
+      const refs = references(result);
+      const ok = result.status === 200 && refs.includes(state.acctRef);
+      verdict('r10', ok, ok ? 'The account list contains check 9\'s order' : 'The account list did not contain check 9\'s order', describe(result));
+    }),
+    b11: () => run('b11', 'r11', async () => {
+      if (!state.acctToken) { verdict('r11', false, 'Sign in first.'); return; }
+      const placed = await place('r11', ids.different, emailB, 'wool-cushion', state.acctToken);
+      if (placed.ok) { state.diffRef = placed.reference; state.diffTracking = placed.token; }
+    }),
+    b12: () => run('b12', 'r12', async () => {
+      if (!state.acctToken || !state.acctRef || !state.diffTracking) { verdict('r12', false, 'Run checks 9 and 11 first.'); return; }
+      const acct = await post('shop-order-history', { account_token: state.acctToken });
+      const diff = await post('shop-order-history', { tracking_token: state.diffTracking });
+      const acctRefs = references(acct), diffRefs = references(diff);
+      const ok = acctRefs.includes(state.acctRef) && !acctRefs.includes(state.diffRef) &&
+                 diffRefs.includes(state.diffRef) && !diffRefs.includes(state.acctRef);
+      verdict('r12', ok, ok ? 'A different email stayed out of the signed-in account list' : 'The different-email order mixed into the account list',
+        `Account list: ${acctRefs.join(', ') || 'none'}\nOther order access: ${diffRefs.join(', ') || 'none'}`);
+    })
+  };
+  Object.entries(checks).forEach(([button, task]) => el(button).addEventListener('click', task));
+
+  el('login').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || !acknowledged()) { el('session').textContent = 'Tick the acknowledgement at the top first.'; return; }
+    busy = true; el('signin').disabled = true; el('session').textContent = 'Checking sign-in…';
+    const password = el('password').value; el('password').value = '';
+    try {
+      const response = await fetch(`${destination}/auth/v1/token?grant_type=password`, {
+        method: 'POST', credentials: 'omit',
+        headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: el('email').value.trim(), password }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.access_token !== 'string') {
+        el('session').textContent = 'Sign-in was rejected. Check the test-account email, password and confirmation; do not change provider settings. Share this message, not credentials.';
+      } else if (!permittedAccounts.has(data.user?.id)) {
+        el('session').textContent = 'Use one of the two temporary test-customer accounts. Nothing was ordered by signing in.';
+      } else {
+        state.acctToken = data.access_token; state.acctEmail = data.user.email;
+        el('session').textContent = 'Signed in as a permitted test customer. Nothing was ordered by signing in.';
+      }
+    } catch { el('session').textContent = 'Sign-in could not be reached. Stop and share this message; nothing was ordered.'; }
+    finally { busy = false; el('signin').disabled = false; }
+  });
+
+  el('clear').addEventListener('click', () => {
+    Object.keys(state).forEach(key => { state[key] = ''; });
+    el('email').value = ''; el('password').value = '';
+    el('session').textContent = 'Cleared. Close this page when finished.';
+    Object.keys(checks).forEach(button => { el('r' + button.slice(1)).textContent = 'Cleared. Not run.'; el('r' + button.slice(1)).className = 'result'; });
+  });
+})();
+</script>
+</body>
+</html>

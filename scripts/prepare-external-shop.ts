@@ -26,4 +26,6 @@ for(const [name,helpers] of Object.entries(bundles)) {
  writeFileSync(`${folder}/${name}.ts`,`// SEPARATE PROJECT ONLY. Install Step 11 first. Replace ALL ${name} editor code.\n`+code);
 }
 writeFileSync(`${folder}/11-shop-tracking.sql`,readFileSync("docs/database/11-shop-tracking.sql"));
-console.log("Prepared SQL and two standalone editor files under /tmp/external-shop; nothing deployed.");
+writeFileSync(`${folder}/shop-tracking-test.html`,readFileSync("docs/database/shop-tracking-test.html","utf8"));
+writeFileSync(`${folder}/READ-ME.md`,readFileSync("docs/database/Steps-11-12-Shop-Operation.md","utf8"));
+console.log("Prepared SQL, two standalone editor files and the owner test page under /tmp/external-shop; nothing deployed.");
