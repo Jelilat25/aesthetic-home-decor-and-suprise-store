@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -29,7 +29,8 @@ jobs:
       # served from the root ("/"), any other repository from "/<repo-name>/".
       - id: site-path
         run: |
-          if [ "${{ github.event.repository.name }}" = "${{ github.repository_owner }}.github.io" ]; then
+          name="${{ github.event.repository.name }}"; owner="${{ github.repository_owner }}"
+          if [ "${name,,}" = "${owner,,}.github.io" ]; then
             echo "base_path=/" >> "$GITHUB_OUTPUT"
           else
             echo "base_path=/${{ github.event.repository.name }}/" >> "$GITHUB_OUTPUT"
