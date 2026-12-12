@@ -175,6 +175,13 @@ class FoundationDatabaseTests(unittest.TestCase):
         import json
         return f"select public.adjust_stock('{json.dumps(items)}'::jsonb, {'true' if take else 'false'});"
 
+    def test_readiness_empty_stock_probe_cannot_change_quantities(self):
+        with self.protected_stock_database() as database:
+            before = self.sql('select product_id, stock, updated_at from product_stock order by product_id', database=database)
+            error = self.sql(self.stock_call([]), role='service_role', database=database, fails=True)
+            self.assertIn('ERROR:  no_items', error)
+            self.assertEqual(self.sql('select product_id, stock, updated_at from product_stock order by product_id', database=database), before)
+
     def test_stock_helper_blocks_browser_execution(self):
         with self.protected_stock_database() as database:
             for role in ('anon', 'authenticated'):

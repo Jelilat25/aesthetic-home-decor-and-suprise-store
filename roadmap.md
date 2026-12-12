@@ -11,6 +11,8 @@
 - [x] Owner ran Step 4 and supplied all sixteen matching rows. Independent anonymous API read-back returned HTTP 200 for products and product_stock; all sixteen IDs, names, prices, currencies, discounts, active flags and quantities match the prepared copy. This remains a preparation snapshot; fresh stock reconciliation is mandatory before cutover.
 - [x] Prepared Step 5's server-only stock helper; all 28 local database tests passed, including seven new stock-helper tests. No destination or Cloud writes from this assistant.
 - [x] Owner ran Step 5 in the separate project and reported all four permission checks true: helper exists, anonymous/customer execution blocked and trusted-server execution allowed. These are owner-reported permission inspections, not real order/email tests.
+- [x] Prepared Step 6's first external place-order deployment as a readiness-only gate: eleven handler tests, two runtime checks of the editor bundle, and all 29 local SQL tests passed. Empty-input probe preserves all stock quantities/timestamps. Cloud function and website unchanged.
+- [ ] Owner to deploy Step 6 in the separate account and share Test/Invoke POST results for {"action":"check"}; server readiness and destination deployment remain unverified until then. Order acceptance remains disabled.
 - [ ] Phase 1 separate-account foundation: real sign-in/API tests, staff access, trusted-server configuration, final stock reconciliation, order-function deployment and the connection switch remain pending. External deployment needs owner action; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 

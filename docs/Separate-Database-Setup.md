@@ -18,6 +18,17 @@ Both customers' SQL privacy checks passed according to the owner's supplied resu
 
 The owner completed Step 4 and supplied all sixteen matching rows. Independent anonymous API read-back returned HTTP 200 for both products and product_stock, with all sixteen IDs, names, minor-unit prices, USD currencies, sale percentages, active flags and stock quantities matching the prepared copy. No records or website settings were changed during verification. Next deploy and test the protected stock adjustment and existing order-request function with its private settings through the owner's external account. The working shop must remain on Cloud until controlled checkout tests pass. Public API access alone cannot perform this protected setup.
 
+### Step 6 — first external function deployment, readiness only
+
+The owner has opened Via Editor for `place-order` in the separate account. The first deployment uses [functions/place-order/index.ts](functions/place-order/index.ts) with [functions/_shared/orderReadiness.ts](functions/_shared/orderReadiness.ts); the downloadable Step 6 file combines both into one editor-ready file. This does **not** implement order acceptance yet.
+
+1. Replace all default code in the external function's `index.ts` editor with the entire single-file Step 6 download. Keep the function name `place-order` and choose Deploy.
+2. Do not connect the website, submit a real order, paste private keys into code or change authentication settings. Server settings are read only from the function environment; if missing, the check returns a safe 503 response for investigation.
+3. Open the function's Test/Invoke panel, choose POST and use only `{"action":"check"}` as the JSON body. Keep its offered authentication settings unchanged for this first attempt; if access is rejected, share the error, not any token or key.
+4. Expected application result: `catalogue_ready_ok`, `stock_ready_ok`, `stock_helper_reachable_ok` and `ready` are true; `orders_enabled` is deliberately false. Share the result or deployment error before continuing.
+
+It counts products and stock and probes `adjust_stock` with an empty array, which Step 5 rejects with `no_items` before changing or locking any stock row. It returns no customer data, never sends email, and blocks all order payloads, including payloads disguised as checks. Tests cover this gate with mocked server dependencies; a local SQL regression checks that the empty probe leaves quantities and timestamps unchanged. External server settings, deployment and Test/Invoke remain owner-assisted and unverified. Full order processing, retry protection and email recovery must be implemented and tested before cutover; readiness alone is not a working checkout.
+
 ### Completed Step 5 — install the protected stock helper
 
 The owner ran [database/05-protected-stock-function.sql](database/05-protected-stock-function.sql) and supplied one row with all four `*_ok` columns true: helper exists, anonymous/customer execution blocked and trusted-server execution allowed. These are owner-reported destination permission inspections, not independent function deployment or real order/email verification. Do not rerun the successful installation or delete anything.
