@@ -10,9 +10,13 @@ The current website remains unchanged. Its order requests and shared stock still
 
 The first executable setup is available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. You confirmed eight RLS-enabled tables, supplied all ten matching policy definitions, and reported expected table grants and passing column/role-helper checks. These are owner-reported catalogue results; actual customer access still needs verification, so Phase 1 is not complete.
 
-## Your next step — isolated public connection checks
+## Completed step — isolated public connection checks
 
-Both customers' SQL privacy checks have now passed according to the owner's supplied results. Supply only the separate project's public publishable key (or legacy anon key) for isolated anonymous API checks. Do not supply secret/service-role keys. This does not connect or switch the website and does not establish real customer sign-in; authenticated tests need a separate safe session process. Stock and function transfer remain pending.
+Both customers' SQL privacy checks passed according to the owner's supplied results. The owner supplied a public publishable key and direct anonymous API checks now passed: products and stock returned HTTP 200 with empty lists; all six private tables returned HTTP 401 with permission-denied code 42501. No records were changed, and the website was not connected or switched. This does not establish real customer sign-in; authenticated tests need a separate safe session process. Stock and function transfer remain pending. Never supply secret/service-role keys in chat.
+
+## Next preparation — preserve catalogue, current stock and order requests
+
+The public endpoints respond correctly, but the destination catalogue and stock are still empty. Prepare trusted catalogue data and transfer actual current stock quantities rather than the starting numbers, then deploy and test the existing order-request function and its private settings through the owner's external account. The working shop must remain on Cloud until destination reads and controlled checkout tests pass. Public API access alone cannot perform this protected setup.
 
 ## Completed step — customer SQL privacy testing
 
@@ -135,4 +139,4 @@ The final Phase 1 report must list created/reused tables, applied security rules
 
 ## What is still blocked
 
-You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections and both customers' passing SQL privacy results. Isolated anonymous API checks await the public publishable/anon key. Real sign-in/API tests, staff access, trusted-server configuration, stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently manage that destination. No privileged key pasted into chat fixes the management limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
+You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections and both customers' passing SQL privacy results. Direct anonymous API checks now passed using your public publishable key. Real sign-in/API tests, staff access, trusted-server configuration, catalogue/current-stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently manage that destination. No privileged key pasted into chat fixes the management limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
