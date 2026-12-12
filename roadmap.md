@@ -1,5 +1,7 @@
 # Current tasks
 
+- [ ] Shop testing gate before new complexity: run existing stock/shipping/checkout/privacy tests and phone/desktop shopping checks without changing live orders or stock; keep real inbox/account checks separate from simulations. Emails, payments and the broad admin dashboard wait until this gate is reviewed.
+
 - [x] Fix checkout/account email isolation on shared browsers: matching normalized email required for attachment; mismatched guest access stays separate; account history filters mismatched records. Both functions deployed, 112 tests pass, real local handlers/SQL phone and desktop checkout-to-account flows pass with fictional auth/email. No live purchases or stock changes.
 - [ ] Reconcile any previously wrong-account-linked purchases; requires controlled ownership verification, not automatic reassignment from a typed email.
 
