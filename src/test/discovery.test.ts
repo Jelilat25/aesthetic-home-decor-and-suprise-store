@@ -20,11 +20,11 @@ describe("search discovery files", () => {
   });
 
   it("uses the owner's published address, written once in site content", () => {
-    expect(brand.siteUrl).toBe("https://jelilat25.github.io");
-    expect(brand.siteUrl).toMatch(/^https:\/\/[^\s/]+$/);
+    expect(brand.siteUrl).toBe("https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store");
+    expect(brand.siteUrl).toMatch(/^https:\/\/[^\s]+[^/]$/);
 
     const sitemap = createSitemap(brand.siteUrl, ["/", "/about"]);
-    expect(sitemap).toContain("<loc>https://jelilat25.github.io/</loc>");
-    expect(sitemap).toContain("<loc>https://jelilat25.github.io/about</loc>");
+    expect(sitemap).toContain("<loc>https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store/</loc>");
+    expect(sitemap).toContain("<loc>https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store/about</loc>");
   });
 });

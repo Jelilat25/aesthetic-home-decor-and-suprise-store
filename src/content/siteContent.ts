@@ -44,11 +44,11 @@ export const brand = {
    *  "/" at the end. Nothing else needs editing — the sitemap and every page
    *  pick the new address up by themselves at the next publish.
    *
-   *  NOTE: your repository is named jelilat25.github.io, so GitHub serves the
-   *  site from the root of the address (no /repo-name/ after it). The deploy
+   *  NOTE: your repository is aesthetic-home-decor-and-suprise-store, so GitHub
+   *  serves the site from that sub-folder of the address. The deploy
    *  workflow works that out on its own — you never have to change a folder.
    * ------------------------------------------------------------------------- */
-  siteUrl: "https://jelilat25.github.io",
+  siteUrl: "https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store",
 
   tagline: "Curated home objects and lifestyle pieces for considered living.",
   email: "jelilatoluwatosinabdullateef25@gmail.com", // Used by every "Get in Touch" / contact link
