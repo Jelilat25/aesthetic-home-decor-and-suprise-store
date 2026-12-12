@@ -4,7 +4,7 @@
  * through a server-validated account or private per-order access. */
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LogOut, MailCheck, Package, UserRound } from "lucide-react";
+import { LogOut, MailCheck, Package, UserRound, Truck, CheckCircle2, RotateCw } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,21 +12,21 @@ import { Label } from "@/components/ui/label";
 import { useAccount } from "@/hooks/useAccount";
 import {
   createAccount,
-  minorToUnits,
   signInToAccount,
   signOutOfAccount,
   sendAccountVerification,
   sendAccountAccessLink,
 } from "@/lib/accountSession";
 import { accountContent } from "@/content/siteContent";
-import { money } from "@/lib/shop";
+import { requestPasswordReset } from "@/lib/accountRecovery";
+import { AccountOrderCard } from "@/components/AccountOrderCard";
 import { forgetOrderAccess } from "@/lib/shopTracking";
 
 const Account = () => {
   const { ready, signedIn, hasOrderAccess, email, profile, orders, loadError, refresh } = useAccount();
   const location = useLocation();
   const confirmation = location.state as {orderConfirmed?: boolean; needsReview?: boolean} | null;
-  const [mode, setMode] = useState<"signin" | "signup" | "email">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "email" | "forgot">("signin");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
@@ -38,6 +38,11 @@ const Account = () => {
     setBusy(true);
     setNotice("");
     try {
+    if (mode === "forgot") {
+      const result = await requestPasswordReset(address);
+      setNotice(result.ok ? accountContent.resetEmailSent : result.message);
+      return;
+    }
     if (mode === "email") {
       const result = await sendAccountAccessLink(address);
       setNotice(result.ok ? accountContent.emailSignInSent : result.message);
@@ -121,7 +126,7 @@ const Account = () => {
           {!ready ? (
             <p className="text-sm text-muted-foreground">{accountContent.busyNotice}</p>
           ) : !signedIn && !hasOrderAccess ? (
-            <div className="max-w-md">
+            <div className="max-w-md mx-auto border-t border-border pt-6">
               <div className="flex gap-6 border-b border-border mb-8">
                 <Button
                   variant="ghost"
@@ -155,6 +160,8 @@ const Account = () => {
                 </Button>
               </div>
 
+              {mode === "forgot" && <h2 className="font-serif text-2xl mb-4">{accountContent.forgotTitle}</h2>}
+              {mode !== "signup" && <p className="text-sm leading-relaxed text-muted-foreground mb-6">{accountContent.guestReturnHelp}</p>}
               <form onSubmit={submit} className="space-y-5">
                 {mode === "signup" && (
                   <div className="space-y-2">
@@ -186,7 +193,7 @@ const Account = () => {
                   />
                 </div>
 
-                {mode !== "email" && <div className="space-y-2">
+                {(mode === "signin" || mode === "signup") && <div className="space-y-2">
                   <Label htmlFor="account-password" className="text-xs tracking-[0.15em] uppercase">
                     {accountContent.passwordLabel}
                   </Label>
@@ -220,7 +227,7 @@ const Account = () => {
                     ? accountContent.busyNotice
                     : mode === "signup"
                       ? accountContent.signUpButton
-                      : mode === "email" ? accountContent.emailSignInButton : accountContent.signInButton}
+                      : mode === "email" ? accountContent.emailSignInButton : mode === "forgot" ? accountContent.resetEmailButton : accountContent.signInButton}
                 </Button>
 
                 <Button
@@ -234,6 +241,10 @@ const Account = () => {
                 >
                   {mode === "signup" ? accountContent.switchToSignIn : accountContent.switchToSignUp}
                 </Button>
+                {mode === "signin" && <Button variant="link" type="button" disabled={busy} className="w-full text-sm"
+                  onClick={() => { setMode("forgot"); setNotice(""); setPassword(""); }}>
+                  {accountContent.forgotPassword}
+                </Button>}
                 {mode !== "signup" && (
                   <Button variant="link" type="button" disabled={busy} className="w-full text-sm"
                     onClick={() => { setMode(mode === "email" ? "signin" : "email"); setNotice(""); }}>
@@ -243,8 +254,17 @@ const Account = () => {
               </form>
             </div>
           ) : (
-            <div className="space-y-12">
-              <div className="flex flex-wrap items-center justify-between gap-4 border border-border p-6">
+            <div className="space-y-10">
+              <div className="grid grid-cols-3 divide-x divide-border border-y border-border py-5">
+                {[
+                  { label: accountContent.summaryOrders, count: orders.length, Icon: Package },
+                  { label: accountContent.summaryOnTheWay, count: orders.filter(order => order.orderStatus === "Shipped").length, Icon: Truck },
+                  { label: accountContent.summaryDelivered, count: orders.filter(order => ["Delivered", "Received"].includes(order.orderStatus)).length, Icon: CheckCircle2 },
+                ].map(({ label, count, Icon }) => <div key={label} className="px-2 sm:px-5 min-w-0">
+                  <Icon className="h-5 w-5 text-primary mb-3" /><p className="font-serif text-3xl mb-1">{loadError ? "—" : count}</p><p className="text-xs text-muted-foreground">{label}</p>
+                </div>)}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-y border-border py-6">
                 <div className="flex items-center gap-4">
                   <UserRound className="w-6 h-6 text-muted-foreground" />
                   <div>
@@ -277,7 +297,7 @@ const Account = () => {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                   <h2 className="font-serif text-2xl">{accountContent.ordersTitle}</h2>
-                  <Button variant="ghost" size="sm" onClick={() => void refresh()}>{accountContent.refreshOrders}</Button>
+                  <Button variant="ghost" size="sm" className="gap-2" onClick={() => void refresh()}><RotateCw className="h-4 w-4" />{accountContent.refreshOrders}</Button>
                 </div>
                 {loadError ? (
                   <div role="alert" className="space-y-3">
@@ -297,32 +317,7 @@ const Account = () => {
                   </div>
                 ) : (
                   <ul className="space-y-4">
-                    {orders.map((order) => (
-                      <li key={order.id} className="border border-border p-6">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="font-serif text-lg break-all">{order.reference}</span>
-                          <span>{order.totalText || money(minorToUnits(order.totalMinor))}</span>
-                        </div>
-                        <p className="mt-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-                          {new Date(order.createdAt).toLocaleDateString()} · {order.orderStatus} ·{" "}
-                          {accountContent.paymentLine}: {order.paymentStatus}
-                        </p>
-                        {order.requestStatus && order.requestStatus !== "sent" && (
-                          <p className="mt-3 text-sm text-muted-foreground">{accountContent.orderUnderReview}</p>
-                        )}
-                        {order.itemsText && <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">{order.itemsText}</p>}
-                        {order.items.length > 0 && (
-                          <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
-                            {order.items.map((item, index) => (
-                              <li key={`${order.id}-${index}`}>
-                                {item.quantity} × {item.name} —{" "}
-                                {money(minorToUnits(item.lineTotalMinor))}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    ))}
+                    {orders.map(order => <AccountOrderCard key={order.id} order={order} />)}
                   </ul>
                 )}
               </div>

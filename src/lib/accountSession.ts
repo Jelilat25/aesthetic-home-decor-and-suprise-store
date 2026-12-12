@@ -36,6 +36,7 @@ export interface AccountOrder {
   totalText?: string;
   itemsText?: string;
   requestStatus?: string;
+  shipping?: { name: string; address: string; city: string; state: string; postalCode: string; country: string; phone: string; fee: string };
 }
 
 export interface AccountResult {

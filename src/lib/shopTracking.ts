@@ -33,6 +33,12 @@ export function mapTrackedOrder(row: ShopTrackingRow): AccountOrder {
     totalMinor: amount ? Math.round(Number(amount[1].replace(/,/g,"")) * 100) : 0,
     totalText: row.snapshot.total || "", itemsText: row.snapshot.items || "",
     requestStatus: row.request_status, createdAt: row.created_at, items: [],
+    shipping: {
+      name: row.snapshot.name ?? "", address: row.snapshot.address ?? "",
+      city: row.snapshot.city ?? "", state: row.snapshot.state ?? "",
+      postalCode: row.snapshot.postalCode ?? "", country: row.snapshot.country ?? "",
+      phone: row.snapshot.phone ?? "", fee: row.snapshot.shipping ?? "",
+    },
   };
 }
 export async function loadTrackedShopOrders(): Promise<ShopTrackingResult> {

@@ -9,6 +9,8 @@ requests through a private tracking function, without moving stock connections.
 - A new page at **/account** (linked as **Account** in the top menu).
 - **Create an account**: name, email and password.
 - **Sign in** and **Sign out**.
+- **Forgot password?** sends an email reset link; the public **/reset-password** page lets the customer choose a password only with a valid recovery session.
+- Account now separates delivery progress, purchased items, payment status and saved shipping details. Missing historical shipping details are not invented.
 - **Sign in with an email link**, without a password: the customer requests a
   link and opens it in their inbox. Sending the request alone does not sign in.
 - **Your orders**: the signed-in customer's own orders with their lines, totals,
@@ -67,6 +69,12 @@ Do not change the working shop's settings.
 Keep email/password sign-up and email sign-in links enabled. Allow the site's
 full `/account` address as an authentication redirect, including any GitHub
 repository path. Allow the preview's `/account` address too when testing there.
+
+Also allow the site's and preview's full **/reset-password** addresses in the separate account project's authentication redirect list, including any repository path. This setting requires owner action; it cannot be changed with the working shop's Cloud controls.
+
+Guest checkout creates a private customer/order record, not an authentication password. After closing access or signing out, these customers should choose **Sign in with an email link** with their checkout email. A reset email is only for an existing authentication account; it does not silently create one or unlock orders based on a typed email.
+
+Password recovery and return-to-account were checked on phone and desktop with fictional service responses, including expired-link safeguards, recovery update, sign-out and password sign-in. All 107 website tests pass. Real reset email delivery and link return require an owner-controlled inbox/account and the redirect setting above; no real email, order or stock change was made for these checks.
 
 Signed-in customers now have a small optional **Verify email** notice at the top of Account. It requests an
 email sign-in link for their revalidated account address without creating a new
@@ -195,6 +203,6 @@ existing account at checkout.
 
 - External test requests stay in the separate `order_requests` table; they are
   not real website purchases and are not relinked by this change.
-- It has no administrator dashboard, no password reset screen and no payment
+- It has no administrator dashboard and no payment
   status changes.
 - The published GitHub site only shows this page after the next deploy.
