@@ -18,6 +18,14 @@ Both customers' SQL privacy checks passed according to the owner's supplied resu
 
 The owner completed Step 4 and supplied all sixteen matching rows. Independent anonymous API read-back returned HTTP 200 for both products and product_stock, with all sixteen IDs, names, minor-unit prices, USD currencies, sale percentages, active flags and stock quantities matching the prepared copy. No records or website settings were changed during verification. Next deploy and test the protected stock adjustment and existing order-request function with its private settings through the owner's external account. The working shop must remain on Cloud until controlled checkout tests pass. Public API access alone cannot perform this protected setup.
 
+### Step 5 — install the protected stock helper
+
+Replace all editor text in the separate project with the entire [database/05-protected-stock-function.sql](database/05-protected-stock-function.sql) and run it once. Expect one row with four `*_ok` columns true. Share the result; do not rerun after success or delete anything if the guard rejects it.
+
+This installs `adjust_stock` with execution granted only to the trusted server, never browser customers or anonymous visitors. It does not change stock quantities, create orders, send email, deploy `place-order`, enable payments or switch the website. It ignores client starting stock, requires existing stock rows, rejects unavailable/inactive products, sums repeated product lines and rolls back an entire deduction if any item fails. Restoration returns the exact deducted quantity; it is reserved for the trusted order function, not manual calls on real stock.
+
+All 28 local PostgreSQL integration tests passed, including seven new tests for permissions, exact deduction/restoration, all-or-none sold-out rejection, duplicate totals, invalid quantities, no stock seeding and non-overwriting installation. These are disposable local database tests, not destination order/email or concurrency tests. Owner application and destination permission checks remain pending; the next step is external order-function deployment and controlled testing, including retries and email-failure recovery.
+
 ### Completed Step 4 — first catalogue and stock copy
 
 The owner successfully ran [database/04-copy-catalogue-and-stock.sql](database/04-copy-catalogue-and-stock.sql) in the separate project's SQL Editor. It added sixteen products and sixteen matching stock rows in one transaction; the supplied result and independent public read-back match the prepared copy. Do not rerun this successful import or delete records to bypass its nonempty-table guard.

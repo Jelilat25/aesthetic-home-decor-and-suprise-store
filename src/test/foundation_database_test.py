@@ -164,6 +164,66 @@ class FoundationDatabaseTests(unittest.TestCase):
             self.assertEqual(self.sql("select id from products", database=database), "existing")
             self.assertEqual(self.sql("select count(*) from product_stock", database=database), "0")
 
+    @contextmanager
+    def protected_stock_database(self):
+        with self.empty_transfer_database() as database:
+            self.sql((ROOT / 'docs/database/04-copy-catalogue-and-stock.sql').read_text(), database=database)
+            self.sql((ROOT / 'docs/database/05-protected-stock-function.sql').read_text(), database=database)
+            yield database
+
+    def stock_call(self, items, take=True):
+        import json
+        return f"select public.adjust_stock('{json.dumps(items)}'::jsonb, {'true' if take else 'false'});"
+
+    def test_stock_helper_blocks_browser_execution(self):
+        with self.protected_stock_database() as database:
+            for role in ('anon', 'authenticated'):
+                error = self.sql(self.stock_call([{'product_id': 'orb-table-lamp', 'quantity': 1}]), role=role, database=database, fails=True)
+                self.assertIn('permission denied', error)
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), '4')
+
+    def test_stock_helper_takes_and_restores_exact_quantity(self):
+        with self.protected_stock_database() as database:
+            items = [{'product_id': 'winter-candle', 'quantity': 3}]
+            self.sql(self.stock_call(items), role='service_role', database=database)
+            self.assertEqual(self.sql("select stock from product_stock where product_id='winter-candle'", database=database), '11')
+            self.sql(self.stock_call(items, False), role='service_role', database=database)
+            self.assertEqual(self.sql("select stock from product_stock where product_id='winter-candle'", database=database), '14')
+
+    def test_stock_helper_sold_out_rolls_back_whole_bag(self):
+        with self.protected_stock_database() as database:
+            items = [{'product_id': 'arc-pendant', 'quantity': 1}, {'product_id': 'rattan-accent-chair', 'quantity': 1}]
+            self.assertIn('not_available', self.sql(self.stock_call(items), role='service_role', database=database, fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='arc-pendant'", database=database), '4')
+
+    def test_stock_helper_never_seeds_browser_starting_stock(self):
+        with self.protected_stock_database() as database:
+            items = [{'product_id': 'unknown', 'quantity': 1, 'starting_stock': 999}]
+            self.assertIn('not_available', self.sql(self.stock_call(items), role='service_role', database=database, fails=True))
+            self.assertEqual(self.sql("select count(*) from product_stock where product_id='unknown'", database=database), '0')
+
+    def test_stock_helper_sums_duplicate_lines(self):
+        with self.protected_stock_database() as database:
+            items = [{'product_id': 'orb-table-lamp', 'quantity': 2}, {'product_id': 'orb-table-lamp', 'quantity': 3}]
+            self.assertIn('not_available', self.sql(self.stock_call(items), role='service_role', database=database, fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), '4')
+            items[1]['quantity'] = 1
+            self.sql(self.stock_call(items), role='service_role', database=database)
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), '1')
+
+    def test_stock_helper_rejects_invalid_quantity_without_change(self):
+        with self.protected_stock_database() as database:
+            for quantity in (0, -1, 1.5, 1000, '2', None):
+                self.assertIn('bad_line', self.sql(self.stock_call([{'product_id': 'orb-table-lamp', 'quantity': quantity}]), database=database, fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), '4')
+
+    def test_stock_helper_installation_preserves_stock_and_refuses_repeat(self):
+        with self.protected_stock_database() as database:
+            script = (ROOT / 'docs/database/05-protected-stock-function.sql').read_text()
+            self.assertIn('already exists', self.sql(script, database=database, fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='winter-candle'", database=database), '14')
+            self.assertEqual(self.sql('select count(*) from product_stock', database=database), '16')
+
     def test_all_eight_tables_have_rls(self):
         self.assertEqual(self.sql("select count(*) from pg_tables where schemaname='public' and rowsecurity"), "8")
 
