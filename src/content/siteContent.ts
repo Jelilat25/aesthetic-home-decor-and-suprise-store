@@ -139,10 +139,43 @@ export const headerContent = {
     { to: "/products", label: "Shop All" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact & Support" },
+    { to: "/account", label: "Account" },
   ],
   // Extra link only shown in the phone menu
   mobileExtraLinks: [{ to: "/cart", label: "Shopping Bag" }],
   wishlistEmpty: "Your wishlist is empty",
+};
+
+/* -----------------------------------------------------------------------------
+ *  ACCOUNT PAGE — the words customers see when they sign up, sign in and
+ *  look at their own orders.
+ *  HOW TO EDIT: change only the text between the quotes "like this".
+ *  {email} in confirmationNotice is replaced with the customer's email address.
+ * --------------------------------------------------------------------------- */
+export const accountContent = {
+  title: "Your Account",
+  intro:
+    "Sign in to see your orders and keep your details in one place. Your bag and wishlist stay on this device.",
+  signInTitle: "Sign in",
+  signUpTitle: "Create an account",
+  nameLabel: "Your name",
+  emailLabel: "Email address",
+  passwordLabel: "Password",
+  passwordHelp: "Use at least 8 characters.",
+  signInButton: "Sign in",
+  signUpButton: "Create account",
+  switchToSignUp: "New here? Create an account",
+  switchToSignIn: "Already have an account? Sign in",
+  busyNotice: "One moment…",
+  confirmationNotice:
+    "Almost done: we sent a confirmation link to {email}. Open it, then sign in.",
+  signedInGreeting: "Hello",
+  emailLine: "Signed in as",
+  ordersTitle: "Your orders",
+  ordersEmpty: "No orders yet. When you place one, it will appear here.",
+  paymentLine: "Payment",
+  browseButton: "Browse products",
+  signOutButton: "Sign out",
 };
 
 /* -----------------------------------------------------------------------------

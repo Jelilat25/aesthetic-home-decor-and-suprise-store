@@ -405,6 +405,32 @@ class FoundationDatabaseTests(unittest.TestCase):
         self.assertEqual(self.sql(f"select phone from profiles where id='{CUSTOMER_B}'"), "")
         self.assertIn("permission denied", self.sql("update profiles set created_at=now()", role="authenticated", user=CUSTOMER_A, fails=True))
 
+    def test_account_profile_insert_is_own_row_only(self):
+        new_customer = "44444444-4444-4444-8444-444444444444"
+        script = (ROOT / "docs/database/10-account-profile-access.sql").read_text()
+        self.sql(f"insert into auth.users values ('{new_customer}')")
+        try:
+            self.assertEqual(self.sql(script), "t|t|t|t")
+            self.sql(
+                f"insert into profiles (id, display_name) values ('{new_customer}', 'New customer')",
+                role="authenticated", user=new_customer,
+            )
+            self.assertEqual(
+                self.sql(f"select display_name from profiles where id='{new_customer}'"),
+                "New customer",
+            )
+            self.assertIn(
+                "row-level security",
+                self.sql(
+                    f"insert into profiles (id) values ('{CUSTOMER_B}')",
+                    role="authenticated", user=new_customer, fails=True,
+                ),
+            )
+            self.assertIn("already applied", self.sql(script, fails=True))
+        finally:
+            self.sql(f"delete from profiles where id='{new_customer}'")
+            self.sql(f"delete from auth.users where id='{new_customer}'")
+
     def test_browser_cannot_write_stock(self):
         for role in ("anon", "authenticated"):
             self.assertIn("permission denied", self.sql("update product_stock set stock=999", role=role, user=CUSTOMER_A, fails=True))
