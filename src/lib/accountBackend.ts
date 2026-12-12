@@ -24,12 +24,13 @@
  *  - The shop's own backend settings in .env are not touched by this file.
  * ============================================================================= */
 import { createClient } from "@supabase/supabase-js";
+import { ACCOUNT_AUTH_URL, ACCOUNT_AUTH_KEY } from "../../supabase/functions/_shared/accountAuthority";
 
 /* ---- CHANGE HERE: your separate project's public address ---- */
-const FALLBACK_URL = "https://rwawtjrguggfivjcjoyp.supabase.co";
+const FALLBACK_URL = ACCOUNT_AUTH_URL;
 
 /* ---- CHANGE HERE: your separate project's PUBLISHABLE key (never a secret key) ---- */
-const FALLBACK_KEY = "sb_publishable_WM88XWJYfEumbvc8-lg1UA_YSWzkYgl";
+const FALLBACK_KEY = ACCOUNT_AUTH_KEY;
 
 /** The address the account screens talk to. */
 export const accountUrl = import.meta.env.VITE_ACCOUNT_SUPABASE_URL || FALLBACK_URL;

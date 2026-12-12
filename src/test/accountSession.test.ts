@@ -28,6 +28,11 @@ vi.mock("@/lib/accountBackend", () => ({
   accountPublishableKey: "sb_publishable_test",
 }));
 
+vi.mock("@/lib/shopTracking", () => ({
+  loadTrackedShopOrders: vi.fn(async () => ({orders:[]})),
+  forgetOrderAccess: vi.fn(),
+}));
+
 import {
   createAccount,
   friendlyMessage,

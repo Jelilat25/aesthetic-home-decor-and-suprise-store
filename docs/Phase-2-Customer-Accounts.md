@@ -1,8 +1,8 @@
 # Phase 2: customer accounts
 
-Your working website stays on Lovable Cloud. The account screens built here talk
-only to your separate database project, so the shop, the bag, the checkout and
-the live "how many are left" numbers are unchanged.
+Your working shop and stock stay on Lovable Cloud. Authentication stays on
+your separate account service. Account now also reads actual Cloud checkout
+requests through a private tracking function, without moving stock connections.
 
 ## What is now in the website
 
@@ -12,8 +12,7 @@ the live "how many are left" numbers are unchanged.
 - **Sign in with an email link**, without a password: the customer requests a
   link and opens it in their inbox. Sending the request alone does not sign in.
 - **Your orders**: the signed-in customer's own orders with their lines, totals,
-  order status and payment status. Until orders are saved to that database, the
-  page honestly shows "No orders yet".
+  order status and payment status, including new actual shop requests.
 - Failures are shown in customer words, for example *"That email or password
   doesn't match an account."*
 
@@ -85,7 +84,77 @@ page immediately. Click **Verify email** and confirm the received link returns t
 Account. Real sign-up and delivery still need owner verification; no passwords
 or sign-in links should be shared in chat.
 
-## What this stage does not do yet
+## Checkout → Account tracking
+
+New accepted checkout requests are now saved in Cloud's locked
+`shop_order_tracking` table with a reusable private guest customer record in
+`shop_customers`. The same transaction reserves stock and saves the request.
+Stable request IDs prevent identical retries from deducting stock or emailing
+the order twice. Explicit email rejection restores stock once; uncertain email
+outcomes remain visible for reconciliation rather than inviting another order.
+
+After acceptance, checkout opens **Account** directly. Guests see their latest
+order through a private, per-order capability stored in this browser tab, not
+an authentication session. They need no password or additional signup form.
+The capability grants access only to that order, not all orders for a typed email.
+It is cleared on sign-out/closing order access and is never placed in URLs.
+
+Signed-in customers' new requests are linked to the account ID validated by
+the separate account service. They appear alongside any existing orders in the
+separate database. Customers can refresh status; new requests begin at
+**Awaiting Payment / Pending**, and no customer action marks them paid.
+
+Guests can request **Email me a sign-in link** to access their history later.
+Opening that link returns to Account and proves inbox access. The tracking
+function only claims previously unassigned guest orders when the remotely
+validated session contains a signed OTP authentication-method claim. Password
+signup with auto-confirmed email does not prove inbox ownership. Existing
+account-assigned orders are never reassigned by matching email.
+
+The functions `place-order` and `shop-order-history` are deployed to Cloud.
+The public account authority is shared by the browser and these functions;
+tokens are validated against that fixed service, never a browser-supplied URL.
+Browser roles have no direct read/write access to tracking records.
+
+### Older purchases
+
+Before this change, actual checkout sent purchases only to Formspree and
+returned an order number; Cloud had no saved order rows. These cannot be
+reconstructed from stock counts or an email address. The owner reports the free
+Formspree plan cannot export submissions. Individual original order submissions
+can be supplied for a controlled reconciliation later, preserving references
+and avoiding any new stock deduction or invented delivery/payment status.
+External preparation-test `order_requests` are separate and are not imported as
+real website purchases.
+
+### Verification completed December 12, 2026
+
+- 100 website tests and eight disposable local PostgreSQL tests passed.
+- Phone/desktop browser checks drove product selection → checkout → Account
+  using actual handler code and actual local SQL with fictional email/auth.
+- With the owner's explicit permission, one **real guest checkout** was placed:
+  `JD-261212-71F01AC739A1429F98BC3DD2BCDC9997`. The function returned HTTP 200,
+  the persisted record reads `sent / Awaiting Payment / Pending`, total $246,
+  and Account displayed it without signup, including after reload.
+- The test reserved one Orb Table Lamp; live stock reads **3** afterwards.
+  It is labelled **DO NOT FULFIL** and no payment was taken. Formspree accepted
+  the submission, but inbox delivery for this specific test was not checked.
+- Closing guest order access hid the order and returned to sign-in. No browser
+  runtime errors were observed. Real existing-account signup/sign-in and inbox
+  link delivery/return were not exercised because no external account session
+  or inbox access was available.
+
+### Still pending
+
+- Real separate-service inbox-link delivery/return and an existing-customer
+  sign-in order test require owner-controlled access. No passwords or links
+  should be shared in chat.
+- A staff delivery-status management screen is not implemented. Status fields
+  are saved and displayed but there is no customer self-update or payment flow.
+- Historical-order recovery requires original submissions.
+- Publishing the website to GitHub Pages remains a separate deployment step.
+
+## Earlier preparation context (superseded for actual Cloud checkout)
 
 ### Simple guest ordering and delivery tracking — requested next
 
@@ -95,10 +164,10 @@ therefore still requires confirmation; website code cannot override this safely.
 The owner must turn off **Confirm email** in the separate account project, then
 test a new signup. This does not change existing unconfirmed accounts automatically.
 
-The current checkout still sends orders to Cloud, while Account reads the
-separate project's `orders` table. These are **not linked**. The external test
-saved an `order_requests` row, not an account `orders` row. An empty Account page
-is therefore not proof that a customer has never ordered.
+The earlier account implementation only read the separate project's `orders`
+table and was not linked to Cloud checkout. The external test saved an
+`order_requests` row, not an account `orders` row. Actual new Cloud checkout is
+now connected as described above; historical emailed-only purchases are not.
 
 The requested next flow is:
 
@@ -117,16 +186,15 @@ The requested next flow is:
    Shipped, Delivered, Received or Cancelled. Only allow receipt confirmation
    after Delivered, and never let a customer mark themselves Paid.
 
-Automatic guest customer records, secure tracking links, order persistence,
-claiming guest orders and staff delivery updates still need trusted-server
-implementation and owner deployment. Do not switch checkout or stock reads to
-the external destination until the remaining stock/email-failure checks and
-fresh stock reconciliation have passed. No automatic authentication accounts,
-new stock deductions or historical-order relinking were performed here.
+Cloud now implements private guest records, order persistence and secure access
+as described above. Staff delivery updates remain pending. Do not switch
+checkout or stock reads to the external destination until its remaining checks
+and fresh stock reconciliation pass. Authentication accounts are only created
+when customers request inbox-based access, not by silently signing them into an
+existing account at checkout.
 
-- It does not link an order placed through the shop to a customer account; guest
-  external test requests stay in the separate `order_requests` table, while
-  actual website requests still go to Cloud.
+- External test requests stay in the separate `order_requests` table; they are
+  not real website purchases and are not relinked by this change.
 - It has no administrator dashboard, no password reset screen and no payment
   status changes.
 - The published GitHub site only shows this page after the next deploy.

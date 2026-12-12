@@ -1,0 +1,52 @@
+// Read the shop's actual Cloud requests through its locked tracking function.
+// Guest access is per order and never an authentication session or email lookup.
+import { accountClient } from "@/lib/accountBackend";
+import { supabase } from "@/integrations/supabase/client";
+import type { AccountOrder } from "@/lib/accountSession";
+
+const accessKey = "jelilat-decor-order-access";
+export function rememberOrderAccess(token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return;
+  try { sessionStorage.setItem(accessKey,token); } catch { /* Storage can be blocked. */ }
+}
+export function orderAccessToken(): string {
+  try { return sessionStorage.getItem(accessKey) ?? ""; } catch { return ""; }
+}
+export function forgetOrderAccess() {
+  try { sessionStorage.removeItem(accessKey); } catch { /* Already unavailable. */ }
+}
+export async function accountOrderToken(): Promise<string> {
+  const { data } = await accountClient.auth.getSession();
+  return data.session?.access_token ?? "";
+}
+
+export interface ShopTrackingResult { orders: AccountOrder[]; guestName: string; guestEmail: string; inboxProven: boolean }
+export interface ShopTrackingRow {
+  id: string; reference: string; order_status: string; payment_status: string;
+  request_status: string; created_at: string; snapshot: Record<string,string>;
+}
+export function mapTrackedOrder(row: ShopTrackingRow): AccountOrder {
+  const amount = /^\$([\d,]+(?:\.\d+)?)/.exec(row.snapshot.total ?? "");
+  return {
+    id: row.id, reference: row.reference, orderStatus: row.order_status,
+    paymentStatus: row.payment_status, currency: "USD",
+    totalMinor: amount ? Math.round(Number(amount[1].replace(/,/g,"")) * 100) : 0,
+    totalText: row.snapshot.total || "", itemsText: row.snapshot.items || "",
+    requestStatus: row.request_status, createdAt: row.created_at, items: [],
+  };
+}
+export async function loadTrackedShopOrders(): Promise<ShopTrackingResult> {
+  const account_token = await accountOrderToken();
+  const tracking_token = orderAccessToken();
+  if (!account_token && !tracking_token) return {orders:[],guestName:"",guestEmail:"",inboxProven:false};
+  const { data,error } = await supabase.functions.invoke("shop-order-history",{
+    body: { account_token: account_token || undefined, tracking_token: tracking_token || undefined },
+  });
+  if (error || !Array.isArray(data?.orders)) throw new Error("Shop orders could not be loaded.");
+  const rows: ShopTrackingRow[] = data.orders;
+  return {
+    orders:rows.map(mapTrackedOrder),
+    guestName:rows[0]?.snapshot.name ?? "",guestEmail:rows[0]?.snapshot.email ?? "",
+    inboxProven:data.inbox_proven === true,
+  };
+}

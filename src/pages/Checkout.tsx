@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
@@ -14,9 +14,12 @@ import { brand, contactContent } from "@/content/siteContent";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { refreshLiveStock } from "@/lib/liveStock";
+import { accountOrderToken, rememberOrderAccess } from "@/lib/shopTracking";
+import { checkoutStockChanged } from "@/lib/checkoutRequest";
 
 const Checkout = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const { items, getSubtotal, clearCart } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -102,6 +105,12 @@ const Checkout = () => {
     setIsSubmitting(true);
     setSendError(false);
     setStockNote(false);
+    if (checkoutStockChanged(items,stockLeft)) {
+      setStockNote(true);
+      setIsSubmitting(false);
+      void refreshLiveStock();
+      return;
+    }
 
     /* What the customer is buying. `starting_stock` is the number on the
      * `stock:` line in src/data/products.ts — the order function only uses it
@@ -147,6 +156,16 @@ const Checkout = () => {
     };
 
     try {
+      const account_token = await accountOrderToken();
+      // Keep an unchanged request ID across retries and reloads. The server
+      // reserves once and never sends a second email for an accepted repeat.
+      const requestShape = JSON.stringify({order,bought: bought.map(({product_id,quantity,starting_stock}) => ({product_id,quantity,starting_stock})),account: Boolean(account_token)});
+      let request_id = crypto.randomUUID();
+      try {
+        const previous = JSON.parse(sessionStorage.getItem("jelilat-decor-checkout-request") ?? "null");
+        if (previous?.shape === requestShape && typeof previous?.id === "string") request_id = previous.id;
+        sessionStorage.setItem("jelilat-decor-checkout-request",JSON.stringify({shape:requestShape,id:request_id}));
+      } catch { /* Session storage is optional; this attempt still has an ID. */ }
       /* One call to the order function does everything on the server:
        *   1. take the stock out (all items, or nothing at all)
        *   2. email the order to your Formspree address
@@ -155,6 +174,8 @@ const Checkout = () => {
       const { data, error } = await supabase.functions.invoke("place-order", {
         body: {
           formspree_url: contactContent.formspreeUrl,
+          request_id,
+          account_token: account_token || undefined,
           order,
           items: bought.map(({ product_id, quantity, starting_stock }) => ({
             product_id,
@@ -183,9 +204,13 @@ const Checkout = () => {
 
       const orderId = String((data as { order_id?: string } | null)?.order_id ?? "");
       if (!orderId) throw new Error("no order number");
+      const trackingToken = typeof data?.tracking_token === "string" ? data.tracking_token : "";
+      if (trackingToken) rememberOrderAccess(trackingToken);
 
       clearCart();
-      setConfirmedId(orderId);
+      try { sessionStorage.removeItem("jelilat-decor-checkout-request"); } catch { /* Optional storage. */ }
+      if (trackingToken) navigate("/account",{replace:true,state:{orderConfirmed:true,needsReview:data?.needs_review === true}});
+      else setConfirmedId(orderId);
       refreshLiveStock();
       window.scrollTo(0, 0);
     } catch {

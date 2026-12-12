@@ -4,12 +4,11 @@
  *  Everything the account screens need: create an account, sign in, sign out,
  *  the customer's own details, and their own order list.
  *
- *  It talks ONLY to the account database configured in
- *  src/lib/accountBackend.ts — never to the shop's backend — and it never
- *  reads or changes stock. What a signed-in customer can see is decided by the
- *  security rules inside that database, not by this file.
+ *  Authentication uses the separate account database. Actual shop requests
+ *  are read through Cloud's server-validated tracking function. No stock writes.
  * ============================================================================= */
 import { accountClient } from "@/lib/accountBackend";
+import { loadTrackedShopOrders, forgetOrderAccess } from "@/lib/shopTracking";
 
 export interface AccountProfile {
   id: string;
@@ -34,6 +33,9 @@ export interface AccountOrder {
   totalMinor: number;
   createdAt: string;
   items: AccountOrderItem[];
+  totalText?: string;
+  itemsText?: string;
+  requestStatus?: string;
 }
 
 export interface AccountResult {
@@ -159,6 +161,7 @@ export const signInToAccount = async (
 /** End the customer's session on this device. */
 export const signOutOfAccount = async (): Promise<boolean> => {
   const { error } = await accountClient.auth.signOut();
+  if (!error) forgetOrderAccess();
   return !error;
 };
 
@@ -228,7 +231,7 @@ export const loadAccountProfile = async (userId: string): Promise<AccountProfile
 
 /** The customer's own orders with their lines. Failed reads are not empty orders. */
 export const loadAccountOrders = async (): Promise<AccountOrder[]> => {
-  const [orders, lines] = await Promise.all([
+  const [orders, lines, shop] = await Promise.all([
     accountClient
       .from("orders")
       .select("id, reference, order_status, payment_status, currency, total_minor, created_at")
@@ -236,7 +239,10 @@ export const loadAccountOrders = async (): Promise<AccountOrder[]> => {
     accountClient
       .from("order_items")
       .select("order_id, product_name, quantity, line_total_minor"),
+    loadTrackedShopOrders(),
   ]);
   if (orders.error || lines.error) throw new Error("Account orders could not be loaded.");
-  return groupOrders(orders.data ?? [], lines.data ?? []);
+  const combined = new Map(groupOrders(orders.data ?? [], lines.data ?? []).map(order => [order.reference,order]));
+  for (const order of shop.orders) combined.set(order.reference,order);
+  return [...combined.values()].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
 };

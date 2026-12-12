@@ -1,9 +1,9 @@
 /* ACCOUNT PAGE — where customers create an account, sign in, and see their
  * own orders. Words live in src/content/siteContent.ts (accountContent).
- * This page talks to the customer-account database only
- * (src/lib/accountBackend.ts); the shop and checkout are unaffected. */
+ * Authentication stays on the account service; Cloud purchases are tracked
+ * through a server-validated account or private per-order access. */
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { LogOut, MailCheck, Package, UserRound } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -20,9 +20,12 @@ import {
 } from "@/lib/accountSession";
 import { accountContent } from "@/content/siteContent";
 import { money } from "@/lib/shop";
+import { forgetOrderAccess } from "@/lib/shopTracking";
 
 const Account = () => {
-  const { ready, signedIn, email, profile, orders, loadError, refresh } = useAccount();
+  const { ready, signedIn, hasOrderAccess, email, profile, orders, loadError, refresh } = useAccount();
+  const location = useLocation();
+  const confirmation = location.state as {orderConfirmed?: boolean; needsReview?: boolean} | null;
   const [mode, setMode] = useState<"signin" | "signup" | "email">("signin");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -62,7 +65,8 @@ const Account = () => {
   };
 
   const leave = async () => {
-    await signOutOfAccount();
+    if (signedIn) await signOutOfAccount();
+    else forgetOrderAccess();
     setNotice("");
     await refresh();
   };
@@ -80,6 +84,16 @@ const Account = () => {
     } finally {
       setBusy(false);
     }
+  };
+
+  const guestHistory = async () => {
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await sendAccountAccessLink(email);
+      setNotice(result.ok ? accountContent.emailSignInSent : result.message);
+    } catch { setNotice(accountContent.requestError); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -100,10 +114,13 @@ const Account = () => {
           )}
           <h1 className="font-serif text-4xl md:text-5xl mb-2">{accountContent.title}</h1>
           <p className="text-muted-foreground mb-10 max-w-xl">{accountContent.intro}</p>
+          {confirmation?.orderConfirmed && <p role="status" className="mb-6 border-l-2 border-primary pl-4 text-sm">
+            {confirmation.needsReview ? accountContent.orderUnderReview : accountContent.orderAccepted}
+          </p>}
 
           {!ready ? (
             <p className="text-sm text-muted-foreground">{accountContent.busyNotice}</p>
-          ) : !signedIn ? (
+          ) : !signedIn && !hasOrderAccess ? (
             <div className="max-w-md">
               <div className="flex gap-6 border-b border-border mb-8">
                 <Button
@@ -232,11 +249,11 @@ const Account = () => {
                   <UserRound className="w-6 h-6 text-muted-foreground" />
                   <div>
                     <p className="font-serif text-2xl">
-                      {accountContent.signedInGreeting}
+                      {signedIn ? accountContent.signedInGreeting : accountContent.guestAccess}
                       {greeting ? `, ${greeting}` : ""}
                     </p>
                     <p className="text-sm text-muted-foreground break-all">
-                      {accountContent.emailLine} {email}
+                      {signedIn ? accountContent.emailLine : accountContent.guestEmailLine} {email}
                     </p>
                   </div>
                 </div>
@@ -246,12 +263,22 @@ const Account = () => {
                   className="rounded-none text-xs tracking-[0.15em] uppercase gap-2"
                 >
                   <LogOut className="w-4 h-4" />
-                  {accountContent.signOutButton}
+                  {signedIn ? accountContent.signOutButton : accountContent.leaveGuest}
                 </Button>
               </div>
+              {!signedIn && email && <div className="border-b border-border pb-6 space-y-3">
+                <p className="text-sm text-muted-foreground">{accountContent.guestHistory}</p>
+                <Button variant="outline" disabled={busy} onClick={guestHistory} className="gap-2">
+                  <MailCheck className="h-4 w-4" />{busy ? accountContent.busyNotice : accountContent.guestHistoryButton}
+                </Button>
+                {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
+              </div>}
 
               <div>
-                <h2 className="font-serif text-2xl mb-6">{accountContent.ordersTitle}</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                  <h2 className="font-serif text-2xl">{accountContent.ordersTitle}</h2>
+                  <Button variant="ghost" size="sm" onClick={() => void refresh()}>{accountContent.refreshOrders}</Button>
+                </div>
                 {loadError ? (
                   <div role="alert" className="space-y-3">
                     <p className="text-sm text-destructive">{accountContent.ordersError}</p>
@@ -273,13 +300,17 @@ const Account = () => {
                     {orders.map((order) => (
                       <li key={order.id} className="border border-border p-6">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="font-serif text-lg">{order.reference}</span>
-                          <span>{money(minorToUnits(order.totalMinor))}</span>
+                          <span className="font-serif text-lg break-all">{order.reference}</span>
+                          <span>{order.totalText || money(minorToUnits(order.totalMinor))}</span>
                         </div>
                         <p className="mt-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
                           {new Date(order.createdAt).toLocaleDateString()} · {order.orderStatus} ·{" "}
                           {accountContent.paymentLine}: {order.paymentStatus}
                         </p>
+                        {order.requestStatus && order.requestStatus !== "sent" && (
+                          <p className="mt-3 text-sm text-muted-foreground">{accountContent.orderUnderReview}</p>
+                        )}
+                        {order.itemsText && <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">{order.itemsText}</p>}
                         {order.items.length > 0 && (
                           <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
                             {order.items.map((item, index) => (

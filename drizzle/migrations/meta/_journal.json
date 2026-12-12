@@ -15,6 +15,13 @@
       "when": 1797010783141,
       "tag": "0001_product_stock_read_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797046175549,
+      "tag": "0002_save_shop_order_tracking",
+      "breakpoints": true
     }
   ]
 }

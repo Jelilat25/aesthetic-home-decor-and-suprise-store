@@ -33,6 +33,85 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_customers: {
+        Row: {
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      shop_order_tracking: {
+        Row: {
+          account_user_id: string | null
+          created_at: string
+          customer_id: string
+          fingerprint: string
+          id: string
+          order_status: string
+          payment_status: string
+          reference: string
+          request_status: string
+          snapshot: NonNullable<Json>
+          stock_lines: NonNullable<Json>
+          tracking_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_user_id?: string | null
+          created_at?: string
+          customer_id: string
+          fingerprint: string
+          id: string
+          order_status?: string
+          payment_status?: string
+          reference: string
+          request_status?: string
+          snapshot: NonNullable<Json>
+          stock_lines: NonNullable<Json>
+          tracking_hash: string
+          updated_at?: string
+        }
+        Update: {
+          account_user_id?: string | null
+          created_at?: string
+          customer_id?: string
+          fingerprint?: string
+          id?: string
+          order_status?: string
+          payment_status?: string
+          reference?: string
+          request_status?: string
+          snapshot?: NonNullable<Json>
+          stock_lines?: NonNullable<Json>
+          tracking_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_order_tracking_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "shop_customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -41,6 +120,26 @@ export type Database = {
       adjust_stock: {
         Args: { p_items: Json; p_take: boolean }
         Returns: undefined
+      }
+      claim_shop_guest_orders: {
+        Args: { p_email: string; p_user_id: string }
+        Returns: undefined
+      }
+      finish_shop_tracking: {
+        Args: { p_id: string; p_outcome: string }
+        Returns: undefined
+      }
+      reserve_shop_tracking: {
+        Args: {
+          p_account_user_id?: string
+          p_fingerprint: string
+          p_id: string
+          p_lines: Json
+          p_reference: string
+          p_snapshot: Json
+          p_tracking_hash: string
+        }
+        Returns: Json
       }
     }
     Enums: {
