@@ -50,6 +50,7 @@ The existing checkout sends price text, initial stock values and a Formspree des
 - The owner subsequently completed Step 4 and supplied all sixteen matching rows. Independent anonymous read-only API requests returned HTTP 200 for products and product_stock; all sixteen IDs, names, prices, USD currencies, discounts, active flags and quantities exactly match the prepared copy. Initial transfer is complete; final stock reconciliation and protected stock/order-function deployment remain pending. No records or website connections changed during this verification.
 
 - Prepared Step 5, `docs/database/05-protected-stock-function.sql`, for owner application only. It installs a server-only helper without changing existing quantities or deploying the order function. All 28 local database tests passed, including seven new stock-helper tests. Destination application and four permission results remain pending; real order/email, retry and concurrency checks are not yet verified. No Cloud or destination changes were performed by this assistant.
+- The owner subsequently ran Step 5 and supplied all four permission checks as true: helper exists, anonymous execution blocked, customer execution blocked and trusted-server execution allowed. This is owner-reported destination permission inspection, not a real order/email test. Next is owner-assisted external order-function deployment; real sign-in, staff, checkout, email recovery and retry tests plus final reconciliation remain pending. The working shop and its connection remain unchanged.
 
 ## 5. Manual input needed
 

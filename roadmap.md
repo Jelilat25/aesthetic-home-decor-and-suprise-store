@@ -10,7 +10,7 @@
 - [x] Owner supplied the separate-project publishable key. Direct anonymous API checks passed: products and stock returned HTTP 200 with empty lists; all six private tables returned HTTP 401 / 42501 permission denied. No records or website connection changed; real signed-in tests remain pending.
 - [x] Owner ran Step 4 and supplied all sixteen matching rows. Independent anonymous API read-back returned HTTP 200 for products and product_stock; all sixteen IDs, names, prices, currencies, discounts, active flags and quantities match the prepared copy. This remains a preparation snapshot; fresh stock reconciliation is mandatory before cutover.
 - [x] Prepared Step 5's server-only stock helper; all 28 local database tests passed, including seven new stock-helper tests. No destination or Cloud writes from this assistant.
-- [ ] Owner to run Step 5 in the separate project and share its four permission results before external order-function deployment.
+- [x] Owner ran Step 5 in the separate project and reported all four permission checks true: helper exists, anonymous/customer execution blocked and trusted-server execution allowed. These are owner-reported permission inspections, not real order/email tests.
 - [ ] Phase 1 separate-account foundation: real sign-in/API tests, staff access, trusted-server configuration, final stock reconciliation, order-function deployment and the connection switch remain pending. External deployment needs owner action; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 
