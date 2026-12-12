@@ -22,3 +22,4 @@
 - Require normalized checkout email to match the validated account email before attaching orders; filter account history by that email and show mismatched per-order guest access separately, so shared browsers cannot mix customer histories.
 
 - Password recovery stays on the separate account client and public reset-password page; require its PASSWORD_RECOVERY event and a revalidated user before updating without a current password. Guest buyers return through inbox sign-in links, never a typed email lookup.
+- Prepare external shop tracking as a Step 7 extension: reserve and attach capabilities atomically, reuse trusted prices/stock, and generate shared authority/history snapshots plus standalone editor bundles; this preserves retries and Cloud while enabling owner-operated acceptance testing. Keep external checkout paused unless SHOP_ORDERS_ENABLED is explicitly true.

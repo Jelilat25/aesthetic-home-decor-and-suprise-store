@@ -1,0 +1,99 @@
+"""Disposable LOCAL tests only; no destination writes, accounts or emails."""
+import json
+import os
+import subprocess
+import unittest
+from pathlib import Path
+import foundation_database_test as foundation
+ROOT=Path(__file__).resolve().parents[2]
+ID="44444444-4444-4444-8444-444444444444"
+USER="11111111-1111-4111-8111-111111111111"
+
+class ExternalShopTrackingTests(unittest.TestCase):
+    setUpClass=classmethod(foundation.FoundationDatabaseTests.setUpClass.__func__)
+    cleanup=classmethod(foundation.FoundationDatabaseTests.cleanup.__func__)
+    sql=classmethod(foundation.FoundationDatabaseTests.sql.__func__)
+
+    def setUp(self):
+        self.db="external_tracking"
+        self.sql(f"create database {self.db}")
+        self.sql("""create schema auth; create table auth.users(id uuid primary key);
+        create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+        grant usage on schema auth to anon,authenticated,service_role;
+        grant execute on function auth.uid() to anon,authenticated,service_role;""",database=self.db)
+        for name in ("01-foundation.sql","04-copy-catalogue-and-stock.sql","05-protected-stock-function.sql","07-order-request-processing.sql","11-shop-tracking.sql"):
+            self.sql((ROOT/"docs/database"/name).read_text(),database=self.db)
+
+    def tearDown(self):
+        self.sql(f"drop database {self.db}")
+
+    def reserve(self,id=ID,email="guest@example.invalid",user=None,fingerprint="a"*64,quantity=1,fails=False,role="service_role"):
+        customer=json.dumps({"name":"Fictional Customer","email":email,"address":"Fictional address"})
+        items=json.dumps([{"product_id":"orb-table-lamp","quantity":quantity,"starting_stock":999}])
+        shipping=json.dumps({"contact":False,"base_minor":1000,"free_over_minor":50000,"extras":{}})
+        owner=f"'{user}'::uuid" if user else "null"
+        return self.sql(f"select reserve_tracked_order_request('{id}','{fingerprint}','{items}','{customer}','{shipping}','{'b'*64}',{owner})",database=self.db,role=role,fails=fails)
+
+    def test_guest_has_automatic_customer_and_trusted_price(self):
+        result=json.loads(self.reserve())
+        self.assertEqual(result["total_minor"],24600)
+        self.assertEqual(self.sql("select email from external_shop_customers",database=self.db),"guest@example.invalid")
+        self.assertEqual(self.sql("select account_user_id is null,order_status,payment_status from order_requests",database=self.db),"t|Awaiting Payment|Pending")
+
+    def test_identical_retry_preserves_reference_and_one_deduction(self):
+        first=json.loads(self.reserve()); second=json.loads(self.reserve())
+        self.assertEqual(first["reference"],second["reference"])
+        self.assertFalse(second["claimed"])
+        self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=self.db),"3")
+
+    def test_failure_restores_exactly_once(self):
+        self.reserve()
+        for _ in range(2): self.sql(f"select finish_order_request('{ID}','failed')",database=self.db,role="service_role")
+        self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=self.db),"4")
+
+    def test_uncertain_delivery_retains_reservation(self):
+        self.reserve(); self.sql(f"select finish_order_request('{ID}','uncertain')",database=self.db,role="service_role")
+        self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=self.db),"3")
+
+    def test_sold_out_rolls_back_everything(self):
+        self.assertIn("not_available",self.reserve(quantity=5,fails=True))
+        self.assertEqual(self.sql("select count(*) from external_shop_customers",database=self.db),"0")
+        self.assertEqual(self.sql("select count(*) from order_requests",database=self.db),"0")
+
+    def test_changed_retry_cannot_reassign_or_deduct(self):
+        self.reserve(user=USER)
+        self.assertIn("request_conflict",self.reserve(fingerprint="c"*64,fails=True))
+        self.assertEqual(self.sql("select account_user_id from order_requests",database=self.db),USER)
+        self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=self.db),"3")
+
+    def test_claim_is_email_scoped_and_preserves_existing_ownership(self):
+        self.reserve(user=USER)
+        other="55555555-5555-4555-8555-555555555555"
+        self.reserve(id=other,email="other@example.invalid")
+        self.sql("select claim_external_guest_orders('22222222-2222-4222-8222-222222222222','guest@example.invalid')",database=self.db,role="service_role")
+        self.assertEqual(self.sql(f"select account_user_id from order_requests where request_id='{ID}'",database=self.db),USER)
+        self.assertEqual(self.sql(f"select account_user_id is null from order_requests where request_id='{other}'",database=self.db),"t")
+
+    def test_browser_roles_cannot_read_or_run_private_operations(self):
+        for role in ("anon","authenticated"):
+            for table in ("external_shop_customers","order_requests"):
+                self.assertIn("permission denied",self.sql(f"select * from {table}",database=self.db,role=role,fails=True))
+            self.assertIn("permission denied",self.reserve(role=role,fails=True))
+            self.assertIn("permission denied",self.sql(f"select claim_external_guest_orders('{USER}','guest@example.invalid')",database=self.db,role=role,fails=True))
+
+    def test_reinstall_refuses_and_preserves_stock(self):
+        self.reserve()
+        self.assertIn("Step 11 already exists",self.sql((ROOT/"docs/database/11-shop-tracking.sql").read_text(),database=self.db,fails=True))
+        self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=self.db),"3")
+
+    def test_complete_editor_bundles_with_real_local_database(self):
+        subprocess.run(["bun","scripts/prepare-external-shop.ts"],cwd=ROOT,check=True,capture_output=True,text=True)
+        environment=os.environ.copy()
+        environment.update(TEST_SOCKET=str(self.folder),TEST_PORT=self.sql("show port",database=self.db),SUPABASE_URL="http://127.0.0.1:1",SUPABASE_SERVICE_ROLE_KEY="fictional-local-key")
+        environment.pop("SHOP_ORDERS_ENABLED",None)
+        result=subprocess.run(["deno","test","--no-check","--allow-run=psql",
+          "--allow-read=/tmp/external-shop","--allow-env=TEST_SOCKET,TEST_PORT,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SHOP_ORDERS_ENABLED",
+          str(ROOT/"docs/database/tests/external-shop.integration.ts")],env=environment,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+if __name__=="__main__": unittest.main()
