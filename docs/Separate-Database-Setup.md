@@ -8,9 +8,17 @@ You confirmed that your separate database project is empty and supplied its dash
 
 The current website remains unchanged. Its order requests and shared stock still use Cloud. You ran the public-table inspection in your own SQL Editor and reported "Success. No rows returned". This confirms the reported absence of public tables; I have not independently accessed that project.
 
-The first executable setup is available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. You have now confirmed that it ran in your separate project and returned eight tables with `row_security_enabled = true`. This is owner-reported success; destination grants, policies and actual access still need verification, so Phase 1 is not complete.
+The first executable setup is available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. You confirmed eight RLS-enabled tables, supplied all ten matching policy definitions, and reported expected table grants and passing column/role-helper checks. These are owner-reported catalogue results; actual customer access still needs verification, so Phase 1 is not complete.
 
-## Your next step — check the foundation (read-only)
+## Your next step — customer privacy testing
+
+Confirm whether two temporary test customer accounts exist in the separate project. We will use them for controlled checks that each customer can see only their own records; account passwords and tokens must remain private. No website account pages, administrator assignments or connection changes are needed for this preparation. Do not use real customer data for test fixtures.
+
+## Completed checks — policies and browser grants
+
+The supplied policies match the intended ten definitions. The reported table grants allow anonymous reads only on catalogue/stock, authenticated reads subject to RLS, and no whole-table browser writes. The four follow-up checks returned true: anonymous role-helper execution blocked, customer role-helper execution available, allowed profile fields editable, and protected column writes blocked. These checks do not prove actual customer isolation or gateway verification; trusted-server configuration and API tests also remain pending.
+
+### Optional fuller read-only inspection
 
 Run the entire [database/02-check-foundation.sql](database/02-check-foundation.sql) in a new query in the same separate project's SQL Editor. It changes nothing. Share both result sets: the first should have eight rows with every `*_ok` column true; the second lists the policy definitions for review. Row security being enabled alone does not prove that permissions or customer isolation are correct. Do not run Step 1 again.
 
@@ -119,4 +127,4 @@ The final Phase 1 report must list created/reused tables, applied security rules
 
 ## What is still blocked
 
-You confirmed Step 1 succeeded with eight RLS-enabled tables. Step 2 grants/policy results and actual destination access tests remain pending; the database tools attached here cannot independently inspect that destination. Stock transfer, external function deployment and the connection switch remain pending. No privileged key pasted into chat fixes the access limitation. Until those actions are performed and tested, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
+You confirmed Step 1 succeeded and supplied passing policy/browser-permission inspections. Actual destination customer-isolation and API tests, trusted-server configuration, stock transfer, external function deployment and the connection switch remain pending; the database tools attached here cannot independently inspect that destination. The next input is confirmation of two temporary test accounts. No privileged key pasted into chat fixes the access limitation. Until the remaining checks pass, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
