@@ -6,7 +6,7 @@
 -- No authentication records, stock, permissions or website connection are changed.
 -- This exercises database policies with simulated customer identity claims.
 -- It does NOT test real sign-in, API tokens, administrator access or checkout.
--- Expect two result sets of six rows: every *_ok value true.
+-- Expect ONE result table with twelve rows (six per customer), all *_ok true.
 -- If an error occurs, run ROLLBACK; alone before retrying the entire file.
 
 begin;
@@ -63,6 +63,9 @@ do $$ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('jelilat.test_customer_a'), 'role', 'authenticated')::text, true);
 end $$;
 set local role authenticated;
+do $$ begin
+  perform set_config('jelilat.privacy_result_a', (
+    select json_agg(result)::text from (
 select 'Customer A' as test_account, 'profiles' as table_name,
   count(*) filter (where id = (select auth.uid())) = 1 as own_record_visible_ok,
   count(*) filter (where id <> (select auth.uid())) = 0 as other_customer_hidden_ok
@@ -97,7 +100,10 @@ select 'Customer A', 'order_status_history',
   count(*) filter (where order_id = '10000000-0000-4000-8000-000000000001'::uuid) = 1,
   count(*) filter (where order_id <> '10000000-0000-4000-8000-000000000001'::uuid) = 0
 from public.order_status_history
-where order_id in ('10000000-0000-4000-8000-000000000001'::uuid, '10000000-0000-4000-8000-000000000002'::uuid);
+where order_id in ('10000000-0000-4000-8000-000000000001'::uuid, '10000000-0000-4000-8000-000000000002'::uuid)
+    ) result
+  ), true);
+end $$;
 reset role;
 
 -- Customer B: switch to the actual restricted database role.
@@ -106,6 +112,10 @@ do $$ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('jelilat.test_customer_b'), 'role', 'authenticated')::text, true);
 end $$;
 set local role authenticated;
+-- Return both customers together: editors may display only the final result.
+select * from json_to_recordset(current_setting('jelilat.privacy_result_a')::json)
+  as result(test_account text, table_name text, own_record_visible_ok boolean, other_customer_hidden_ok boolean)
+union all
 select 'Customer B' as test_account, 'profiles' as table_name,
   count(*) filter (where id = (select auth.uid())) = 1 as own_record_visible_ok,
   count(*) filter (where id <> (select auth.uid())) = 0 as other_customer_hidden_ok

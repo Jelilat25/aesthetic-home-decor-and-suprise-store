@@ -5,6 +5,8 @@ cluster under /tmp. Never connects to Cloud or the owner's external account.
 Requires PostgreSQL binaries; root uses the existing unprivileged nobody user.
 The minimal auth schema below is a LOCAL test fixture, not a migration.
 """
+import csv
+import io
 import os
 from pathlib import Path
 import pwd
@@ -120,6 +122,22 @@ class FoundationDatabaseTests(unittest.TestCase):
         self.assertEqual(self.sql("select count(*) from orders"), before)
         self.assertEqual(self.sql("select count(*) from products where id='privacy-check-only'"), "0")
         self.assertEqual(self.sql("select count(*) from orders where reference like 'PRIVACY-CHECK-%'"), "0")
+
+    def test_privacy_script_returns_both_customers_in_one_result(self):
+        result = subprocess.run(
+            ["psql", "-X", "-q", "--csv", "-v", "ON_ERROR_STOP=1", "-h", str(self.folder),
+             "-U", "foundation_owner", "-d", "postgres"],
+            input=(ROOT / "docs/database/03-test-customer-privacy.sql").read_text(),
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = list(csv.DictReader(io.StringIO(result.stdout)))
+        self.assertEqual(len(rows), 12)
+        self.assertEqual([row["test_account"] for row in rows].count("Customer A"), 6)
+        self.assertEqual([row["test_account"] for row in rows].count("Customer B"), 6)
+        for row in rows:
+            self.assertEqual(row["own_record_visible_ok"], "t")
+            self.assertEqual(row["other_customer_hidden_ok"], "t")
 
     def test_anonymous_only_sees_active_catalogue_and_stock(self):
         self.assertEqual(self.sql("select id from products order by id", role="anon"), "test-active")

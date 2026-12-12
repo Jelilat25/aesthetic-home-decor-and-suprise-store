@@ -5,7 +5,8 @@
 - [x] Owner applied Step 1 in the separate account and confirmed eight tables with row_security_enabled = true; this is owner-reported, not independently inspected.
 - [x] Review owner-reported destination checks: all ten policy definitions match Step 1; eight tables have RLS, expected public/customer SELECT grants and no whole-table browser writes; role-helper execution and protected-column checks all returned true. Actual account isolation is not yet tested.
 - [x] Owner created two temporary destination test accounts and supplied their user IDs; no credentials requested or received.
-- [ ] Owner to run docs/database/03-test-customer-privacy.sql using the supplied test account IDs (personalised downloadable copy provided). It exercises six private tables per customer using restricted-role simulated claims and rolls back all fictional records; wait for both result sets before claiming destination privacy passes.
+- [x] Owner reported Customer B passed all six private-table checks in Step 3 using simulated claims; Customer A's result was not included.
+- [ ] Owner to run revised docs/database/03-test-customer-privacy.sql (personalised Step 3 v2 copy) and share its single twelve-row result containing both customers. All fictional records still roll back; Customer A's destination result remains unverified.
 - [ ] Phase 1 separate-account foundation: real sign-in/API tests, staff access, trusted-server grants/function configuration, stock transfer, order-function deployment and the connection switch remain pending. Current tools only reach Cloud; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 
