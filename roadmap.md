@@ -1,5 +1,8 @@
 # Current tasks
 
+- [x] Prioritize operating the separate shop before payments, new customer emails or the broad admin dashboard; reran 112 passing regression tests, checked the product page on phone/desktop with live stock HTTP 200 and no page errors, and made read-only destination probes. See docs/Shop-Operation-Readiness.md. No orders, emails, stock changes or connection switch.
+- [ ] Complete separate-shop compatibility and acceptance before cutover: guest checkout, secure account/guest tracking, controlled email-failure recovery, destination access checks and fresh stock reconciliation. Destination currently has no shop-order-history function; prepared place-order requires authorization. Owner deployment/access and inbox checks are required; preserve Cloud meanwhile.
+
 - [x] Fix checkout/account email isolation on shared browsers: matching normalized email required for attachment; mismatched guest access stays separate; account history filters mismatched records. Both functions deployed, 112 tests pass, real local handlers/SQL phone and desktop checkout-to-account flows pass with fictional auth/email. No live purchases or stock changes.
 - [ ] Reconcile any previously wrong-account-linked purchases; requires controlled ownership verification, not automatic reassignment from a typed email.
 
