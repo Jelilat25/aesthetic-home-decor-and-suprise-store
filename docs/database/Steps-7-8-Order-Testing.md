@@ -30,7 +30,11 @@ The file uses the function's existing server connection settings, the current Fo
 
 This sends **one real test email to your Formspree inbox** and takes **one lamp from the separate project's preparation stock**, not from your working Cloud shop. Do not submit real customer details or a paid order. Final stock will be reconciled before cutover; do not manually reset stock or delete this request to repeat a test.
 
-Open **Test/Invoke**, choose **POST**, replace all body text with:
+The Test/Invoke panel does not necessarily supply accepted authorization. A blank Headers section returned HTTP 401 before order reservation. The earlier instructions omitted a usable sign-in step; do not insert a public key as a bearer token or expose a privileged database key to work around it.
+
+Instead, download **Jelilat-Decor-Order-Test.html** from Files, open it in your browser, and sign in privately with one of the two temporary test-customer accounts already created in the separate project. Do not send credentials to chat. The page holds the sign-in token in memory only, accepts only those two accounts, and uses the existing fictional request ID. It never switches the website connection.
+
+Confirm Steps 7–8 are complete, tick the acknowledgement and click **Send test order** once. Share only the displayed result. If sign-in fails, share the displayed message without changing sign-in settings. Closing the page clears its in-memory sign-in. The page sends this fixed JSON (you do not need to paste it into Test/Invoke):
 
 ```json
 {
@@ -50,13 +54,13 @@ Open **Test/Invoke**, choose **POST**, replace all body text with:
 }
 ```
 
-Choose **Send/Invoke** once. On success expect HTTP **200**, an `order_id` starting with `JD-`, the same `request_id`, and `payment_status: "Pending"`. No payment is taken or marked paid. The Formspree message should show the lamp at **$236.00**, shipping **$10.00**, total **$246.00**, and the same order reference. Customer-supplied totals, stock and email destinations are ignored.
+On success expect HTTP **200**, an `order_id` starting with `JD-`, the same `request_id`, and `payment_status: "Pending"`. No payment is taken or marked paid. The Formspree message should show the lamp at **$236.00**, shipping **$10.00**, total **$246.00**, and the same order reference. Customer-supplied totals, stock and email destinations are ignored.
 
 If HTTP **202** appears, the outcome is uncertain or still being checked: **do not create a new request ID**, fulfil the order, or manually release stock. Share the response. If HTTP **401** appears, the test authorization was not accepted; share the error without changing sign-in settings or supplying secrets. If **502** reports a confirmed email failure, stock was restored if finalization completed; share the response before trying another request.
 
 ## 4. Verify duplicate protection and read back the result
 
-Only after a successful 200 result, send the **exact same JSON again**, keeping the same request ID and all details unchanged. It should return the **same order reference**, send no second email, and take no more stock. Changing details under the same ID returns 409; a new ID is a new order, not a retry.
+Only after a successful 200 result, click **Repeat identical successful test** once on the test page. It sends the **exact same JSON again**, keeping the same request ID and all details unchanged. It should return the **same order reference**, send no second email, and take no more stock. Changing details under the same ID returns 409; a new ID is a new order, not a retry.
 
 In the SQL Editor, replace all text with this **read-only** query:
 

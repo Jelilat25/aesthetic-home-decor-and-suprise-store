@@ -11,3 +11,4 @@
 - Keep owner-deployed external function sources under docs/database/functions with shared helpers in _shared and generate one-file editor downloads; this preserves Cloud functions and avoids missing local imports in manual deployment.
 - External guest-compatible request/email attempts live in locked order_requests, separate from account orders and payments; atomic reserve/finalize operations prevent duplicate deductions and preserve uncertain email outcomes for reconciliation.
 - Generate external email/shipping snapshots from editable site sources with scripts/prepare-external-order.ts before deployment; this prevents independent copied settings from silently diverging at cutover.
+- Keep external order sign-in testing in a standalone owner-operated HTML tool with memory-only tokens, the fixed fictional request and no automatic retries; this avoids exposing privileged keys or changing the working shop.

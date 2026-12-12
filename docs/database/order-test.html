@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Jelilat Decor — Separate Project Order Test</title>
+<style>
+:root{--background:#f4f6f5;--surface:#fff;--ink:#172b25;--muted:#52645e;--accent:#17644c;--border:#b8c8c1;--warning:#754313}*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:680px;margin:32px auto;padding:24px}h1{font-size:28px}h2{font-size:20px}section{border-top:1px solid var(--border);margin-top:24px;padding-top:20px}label{display:block;margin:12px 0}input:not([type=checkbox]){display:block;width:100%;padding:10px;margin-top:4px;border:1px solid var(--border);border-radius:4px;font:inherit}button{background:var(--accent);color:var(--surface);border:0;border-radius:4px;padding:10px 16px;font:inherit;margin:8px 8px 8px 0;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}pre{background:var(--surface);border:1px solid var(--border);padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}small{color:var(--muted)}.warning{color:var(--warning)}
+</style>
+</head>
+<body><main>
+<h1>Jelilat Decor order test</h1>
+<p>Separate preparation project only. Your working shop is not connected to this page.</p>
+<p>Use only one of your two temporary test-customer accounts. Never enter a database key here or send a password or token in chat.</p>
+<section><h2>1. Sign in to the test account</h2>
+<form id="login"><label>Email<input id="email" type="email" required autocomplete="off"></label><label>Password<input id="password" type="password" required autocomplete="off"></label><button id="signin" type="submit">Sign in</button></form>
+<p id="session" role="status">Not signed in.</p><button id="clear" type="button">Clear sign-in</button>
+<small>Sign-in is held only in this open page. Passwords and tokens are not saved or displayed. Close the page when finished.</small></section>
+<section><h2>2. Send the fictional order</h2>
+<p class="warning">First confirm Step 7 showed four true values and Step 8 was deployed. Sending this test can send a real Formspree email and reserve one lamp in the separate project. No payment is taken. Do not fulfil it.</p>
+<p>The fixed request ID is <strong>7d2546c7-351b-4e77-8f04-638ec45b64b2</strong>. This is the same fictional Lagos lamp order from the guide; account credentials are not included in its customer details.</p>
+<label><input id="confirm" type="checkbox"> I have completed Steps 7–8 and understand this test affects the separate preparation stock.</label>
+<button id="send" type="button" disabled>Send test order</button><button id="retry" type="button" disabled>Repeat identical successful test</button>
+<pre id="result" aria-live="polite">No order sent.</pre>
+<p>After HTTP 200, repeat the identical successful test once, then run the guide's read-only stock query and check Formspree for exactly one matching email. For HTTP 202, a network error or any other failure, stop and share only the result below. Never create a new request ID or reset stock.</p>
+</section></main>
+<script>
+(() => {
+  const destination = 'https://rwawtjrguggfivjcjoyp.supabase.co';
+  const publicKey = 'sb_publishable_WM88XWJYfEumbvc8-lg1UA_YSWzkYgl';
+  const permittedAccounts = new Set(['d7124b38-2412-49e3-881f-fd0afe4b1e39', 'cb4e2fc6-8df4-4fe7-99b0-4f23a4633f79']);
+  const payload = JSON.stringify({request_id:'7d2546c7-351b-4e77-8f04-638ec45b64b2',order:{name:'Fictional Migration Test Customer',email:'fictional-order@example.invalid',phone:'',address:'Fictional test address — not for delivery',city:'Lagos',state:'Lagos',postalCode:'',country:'Nigeria',notes:'MIGRATION TEST ONLY. Do not fulfil or request payment.'},items:[{product_id:'orb-table-lamp',quantity:1}]});
+  const el = id => document.getElementById(id);
+  let token = '', busy = false, attempted = false, succeeded = false, repeated = false;
+  function controls() {
+    el('signin').disabled = busy;
+    el('clear').disabled = busy;
+    el('send').disabled = busy || !token || !el('confirm').checked || attempted;
+    el('retry').disabled = busy || !token || !el('confirm').checked || !succeeded || repeated;
+  }
+  el('confirm').addEventListener('change', controls);
+  el('clear').addEventListener('click', () => {token='';el('password').value='';el('email').value='';el('session').textContent='Sign-in cleared. Close this page when finished.';controls();});
+  el('login').addEventListener('submit', async event => {
+    event.preventDefault(); if(busy) return;
+    token='';busy=true;controls();el('session').textContent='Checking sign-in…';
+    let password=el('password').value;el('password').value='';
+    try {
+      const response=await fetch(destination+'/auth/v1/token?grant_type=password',{method:'POST',credentials:'omit',headers:{apikey:publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:el('email').value.trim(),password}),signal:AbortSignal.timeout(20000)});
+      password='';
+      const data=await response.json();
+      if(!response.ok || typeof data.access_token!=='string') {el('session').textContent='Sign-in was rejected. Check the test-account email, password and confirmation; do not change provider settings. Share this message, not credentials.';return;}
+      if(!permittedAccounts.has(data.user?.id)) {el('session').textContent='Use one of the two temporary test-customer accounts. No order was sent.';return;}
+      token=data.access_token;el('session').textContent='Signed in as a permitted test customer. No order sent by signing in.';
+    } catch {el('session').textContent='Sign-in could not be reached. Stop and share this message; no order was sent.';}
+    finally {password='';busy=false;controls();}
+  });
+  async function send(retry) {
+    if(busy || !token || !el('confirm').checked || (retry ? !succeeded || repeated : attempted)) return;
+    busy=true;if(retry) repeated=true;else attempted=true;controls();
+    el('result').textContent='Sending the fixed request once…';
+    try {
+      const response=await fetch(destination+'/functions/v1/place-order',{method:'POST',credentials:'omit',headers:{apikey:publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:payload,signal:AbortSignal.timeout(45000)});
+      const data=await response.json();
+      const safe={};for(const key of ['order_id','request_id','payment_status','error']) if(typeof data[key]==='string') safe[key]=data[key];
+      succeeded=response.status===200 && typeof data.order_id==='string' && data.request_id==='7d2546c7-351b-4e77-8f04-638ec45b64b2';
+      el('result').textContent='HTTP '+response.status+'\n'+JSON.stringify(safe,null,2)+(succeeded?'':'\nStop here and share this result. Do not reset stock or create another request ID.');
+    } catch {succeeded=false;el('result').textContent='Delivery result unavailable. Stop and check the guide’s read-only request query and Formspree inbox. Do not resend, reset stock or create another request ID.';}
+    finally {busy=false;controls();}
+  }
+  el('send').addEventListener('click',()=>send(false));el('retry').addEventListener('click',()=>send(true));controls();
+})();
+</script></body></html>
