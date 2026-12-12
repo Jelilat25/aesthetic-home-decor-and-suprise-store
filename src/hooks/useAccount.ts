@@ -18,6 +18,7 @@ export interface AccountState {
   email: string;
   profile: AccountProfile | null;
   orders: AccountOrder[];
+  loadError: boolean;
   /** Read the login, details and orders again. */
   refresh: () => Promise<void>;
 }
@@ -28,8 +29,11 @@ export const useAccount = (): AccountState => {
   const [email, setEmail] = useState("");
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [orders, setOrders] = useState<AccountOrder[]>([]);
+  const [loadError, setLoadError] = useState(false);
 
   const refresh = useCallback(async () => {
+    setLoadError(false);
+    try {
     const user = await currentAccountUser();
     if (!user) {
       setUserId(null);
@@ -47,7 +51,12 @@ export const useAccount = (): AccountState => {
     ]);
     setProfile(loadedProfile);
     setOrders(loadedOrders);
-    setReady(true);
+    } catch {
+      setOrders([]);
+      setLoadError(true);
+    } finally {
+      setReady(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -57,5 +66,5 @@ export const useAccount = (): AccountState => {
     });
   }, [refresh]);
 
-  return { ready, signedIn: Boolean(userId), userId, email, profile, orders, refresh };
+  return { ready, signedIn: Boolean(userId), userId, email, profile, orders, loadError, refresh };
 };

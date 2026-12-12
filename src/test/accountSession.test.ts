@@ -2,12 +2,14 @@
  * Runs against a stand-in account database; no network and no real records. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { signUp, signInWithPassword, signOut, getUser, signInWithOtp } = vi.hoisted(() => ({
+const { signUp, signInWithPassword, signOut, getUser, signInWithOtp, from, onAuthStateChange } = vi.hoisted(() => ({
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   getUser: vi.fn(),
   signInWithOtp: vi.fn(),
+  from: vi.fn(),
+  onAuthStateChange: vi.fn(),
 }));
 
 vi.mock("@/lib/accountBackend", () => ({
@@ -18,11 +20,9 @@ vi.mock("@/lib/accountBackend", () => ({
       signOut,
       getUser,
       signInWithOtp,
-      onAuthStateChange: vi.fn(() => ({
-        data: { subscription: { unsubscribe: vi.fn() } },
-      })),
+      onAuthStateChange,
     },
-    from: vi.fn(),
+    from,
   },
   accountUrl: "https://account.example.test",
   accountPublishableKey: "sb_publishable_test",
@@ -35,6 +35,9 @@ import {
   minorToUnits,
   signInToAccount,
   sendAccountVerification,
+  sendAccountAccessLink,
+  loadAccountOrders,
+  onAccountChange,
 } from "@/lib/accountSession";
 
 describe("account messages", () => {
@@ -218,5 +221,71 @@ describe("optional email verification", () => {
     getUser.mockResolvedValue({ data: { user: { email: "customer@example.test" } } });
     signInWithOtp.mockResolvedValue({ error: { message: "Email rate limit exceeded" } });
     expect((await sendAccountVerification()).ok).toBe(false);
+  });
+});
+
+describe("simple email-link account access", () => {
+  beforeEach(() => { signInWithOtp.mockReset(); signInWithPassword.mockReset(); });
+
+  it("allows a customer without an account to request inbox-based access without a password", async () => {
+    signInWithOtp.mockResolvedValue({ error: null });
+    expect(await sendAccountAccessLink("  Guest@Example.test  ")).toEqual({ ok: true, needsConfirmation: false, message: "" });
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: "guest@example.test",
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account` },
+    });
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("does not request access without an email address", async () => {
+    expect((await sendAccountAccessLink(" ")).ok).toBe(false);
+    expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("reports failure when the email-link service rejects the request", async () => {
+    signInWithOtp.mockResolvedValue({ error: { message: "Email rate limit exceeded" } });
+    expect((await sendAccountAccessLink("guest@example.test")).ok).toBe(false);
+  });
+});
+
+describe("account order read failures", () => {
+  it.each(["orders", "order_items"])("does not turn a failed %s read into no orders", async (failedTable) => {
+    from.mockImplementation((table: string) => {
+      const result = { data: [], error: table === failedTable ? { message: "Permission denied" } : null };
+      return { select: () => table === "orders" ? { order: () => Promise.resolve(result) } : Promise.resolve(result) };
+    });
+    await expect(loadAccountOrders()).rejects.toThrow("Account orders could not be loaded.");
+  });
+
+  it("returns an empty list only after successful empty reads", async () => {
+    from.mockImplementation((table: string) => ({ select: () => table === "orders"
+      ? { order: () => Promise.resolve({ data: [], error: null }) }
+      : Promise.resolve({ data: [], error: null }) }));
+    expect(await loadAccountOrders()).toEqual([]);
+  });
+});
+
+describe("signup session refresh", () => {
+  it("refreshes after the auth callback releases its lock, and stops after unsubscribe", () => {
+    vi.useFakeTimers();
+    try {
+      let callback: (() => void) | undefined;
+      const unsubscribe = vi.fn();
+      onAuthStateChange.mockImplementation((handler) => {
+        callback = handler;
+        return { data: { subscription: { unsubscribe } } };
+      });
+      const refresh = vi.fn();
+      const stop = onAccountChange(refresh);
+      callback?.();
+      expect(refresh).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      callback?.();
+      stop();
+      vi.runAllTimers();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
   });
 });

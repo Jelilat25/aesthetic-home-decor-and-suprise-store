@@ -9,6 +9,8 @@ the live "how many are left" numbers are unchanged.
 - A new page at **/account** (linked as **Account** in the top menu).
 - **Create an account**: name, email and password.
 - **Sign in** and **Sign out**.
+- **Sign in with an email link**, without a password: the customer requests a
+  link and opens it in their inbox. Sending the request alone does not sign in.
 - **Your orders**: the signed-in customer's own orders with their lines, totals,
   order status and payment status. Until orders are saved to that database, the
   page honestly shows "No orders yet".
@@ -67,7 +69,7 @@ Keep email/password sign-up and email sign-in links enabled. Allow the site's
 full `/account` address as an authentication redirect, including any GitHub
 repository path. Allow the preview's `/account` address too when testing there.
 
-Signed-in customers now have an optional **Verify email** button. It requests an
+Signed-in customers now have a small optional **Verify email** notice at the top of Account. It requests an
 email sign-in link for their revalidated account address without creating a new
 account. Opening the link proves access to that inbox and returns to Account;
 skipping it does not block account use. An accepted request is not proof of
@@ -85,8 +87,46 @@ or sign-in links should be shared in chat.
 
 ## What this stage does not do yet
 
+### Simple guest ordering and delivery tracking — requested next
+
+The public account-service settings were read on December 12, 2026:
+email signup is enabled, but `mailer_autoconfirm` is **false**. The destination
+therefore still requires confirmation; website code cannot override this safely.
+The owner must turn off **Confirm email** in the separate account project, then
+test a new signup. This does not change existing unconfirmed accounts automatically.
+
+The current checkout still sends orders to Cloud, while Account reads the
+separate project's `orders` table. These are **not linked**. The external test
+saved an `order_requests` row, not an account `orders` row. An empty Account page
+is therefore not proof that a customer has never ordered.
+
+The requested next flow is:
+
+1. Everyone can checkout, without signing up or setting a password.
+2. The trusted order service saves the request, items, delivery details and
+   reference together. For a signed-in customer it validates their session and
+   saves that user ID on the **new** order; it does not trust a browser-supplied ID.
+3. For a guest, create or reuse a private customer record for the normalized
+   email, without logging them into an existing account or exposing past orders.
+   Send an order-specific secure tracking link to their inbox. No password or
+   account-creation screen is required during checkout.
+4. An emailed access link can let a guest activate an account later and claim
+   matching guest orders after independently proving inbox access. Neither a
+   typed email nor an auto-confirmed signup timestamp is enough to claim them.
+5. Show delivery progress separately from payment: Awaiting Payment, Processing,
+   Shipped, Delivered, Received or Cancelled. Only allow receipt confirmation
+   after Delivered, and never let a customer mark themselves Paid.
+
+Automatic guest customer records, secure tracking links, order persistence,
+claiming guest orders and staff delivery updates still need trusted-server
+implementation and owner deployment. Do not switch checkout or stock reads to
+the external destination until the remaining stock/email-failure checks and
+fresh stock reconciliation have passed. No automatic authentication accounts,
+new stock deductions or historical-order relinking were performed here.
+
 - It does not link an order placed through the shop to a customer account; guest
-  requests stay in the separate `order_requests` table.
+  external test requests stay in the separate `order_requests` table, while
+  actual website requests still go to Cloud.
 - It has no administrator dashboard, no password reset screen and no payment
   status changes.
 - The published GitHub site only shows this page after the next deploy.

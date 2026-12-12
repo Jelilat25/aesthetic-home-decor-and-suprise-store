@@ -16,13 +16,14 @@ import {
   signInToAccount,
   signOutOfAccount,
   sendAccountVerification,
+  sendAccountAccessLink,
 } from "@/lib/accountSession";
 import { accountContent } from "@/content/siteContent";
 import { money } from "@/lib/shop";
 
 const Account = () => {
-  const { ready, signedIn, email, profile, orders, refresh } = useAccount();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const { ready, signedIn, email, profile, orders, loadError, refresh } = useAccount();
+  const [mode, setMode] = useState<"signin" | "signup" | "email">("signin");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
@@ -33,11 +34,16 @@ const Account = () => {
     event.preventDefault();
     setBusy(true);
     setNotice("");
+    try {
+    if (mode === "email") {
+      const result = await sendAccountAccessLink(address);
+      setNotice(result.ok ? accountContent.emailSignInSent : result.message);
+      return;
+    }
     const result =
       mode === "signup"
         ? await createAccount(address.trim(), password, name.trim())
         : await signInToAccount(address.trim(), password);
-    setBusy(false);
     if (!result.ok) {
       setNotice(result.message);
       return;
@@ -48,6 +54,11 @@ const Account = () => {
       return;
     }
     await refresh();
+    } catch {
+      setNotice(accountContent.requestError);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const leave = async () => {
@@ -75,6 +86,18 @@ const Account = () => {
     <Layout>
       <section className="py-10 md:py-16">
         <div className="container-full">
+          {ready && signedIn && (
+            <div className="mb-6 border-b border-border pb-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <MailCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{accountContent.verificationOptional}</span>
+                <Button variant="link" size="sm" onClick={verifyEmail} disabled={busy} className="h-auto px-0 py-1 text-xs">
+                  {busy ? accountContent.busyNotice : accountContent.verificationButton}
+                </Button>
+              </div>
+              {notice && <p role="status" className="mt-2 text-xs text-primary">{notice}</p>}
+            </div>
+          )}
           <h1 className="font-serif text-4xl md:text-5xl mb-2">{accountContent.title}</h1>
           <p className="text-muted-foreground mb-10 max-w-xl">{accountContent.intro}</p>
 
@@ -83,7 +106,8 @@ const Account = () => {
           ) : !signedIn ? (
             <div className="max-w-md">
               <div className="flex gap-6 border-b border-border mb-8">
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => {
                     setMode("signin");
@@ -96,8 +120,9 @@ const Account = () => {
                   }`}
                 >
                   {accountContent.signInTitle}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => {
                     setMode("signup");
@@ -110,7 +135,7 @@ const Account = () => {
                   }`}
                 >
                   {accountContent.signUpTitle}
-                </button>
+                </Button>
               </div>
 
               <form onSubmit={submit} className="space-y-5">
@@ -144,7 +169,7 @@ const Account = () => {
                   />
                 </div>
 
-                <div className="space-y-2">
+                {mode !== "email" && <div className="space-y-2">
                   <Label htmlFor="account-password" className="text-xs tracking-[0.15em] uppercase">
                     {accountContent.passwordLabel}
                   </Label>
@@ -161,7 +186,7 @@ const Account = () => {
                   {mode === "signup" && (
                     <p className="text-xs text-muted-foreground">{accountContent.passwordHelp}</p>
                   )}
-                </div>
+                </div>}
 
                 {notice && (
                   <p role="status" className="text-sm text-primary">
@@ -178,10 +203,11 @@ const Account = () => {
                     ? accountContent.busyNotice
                     : mode === "signup"
                       ? accountContent.signUpButton
-                      : accountContent.signInButton}
+                      : mode === "email" ? accountContent.emailSignInButton : accountContent.signInButton}
                 </Button>
 
-                <button
+                <Button
+                  variant="link"
                   type="button"
                   onClick={() => {
                     setMode(mode === "signup" ? "signin" : "signup");
@@ -190,7 +216,13 @@ const Account = () => {
                   className="w-full text-xs tracking-[0.1em] uppercase text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {mode === "signup" ? accountContent.switchToSignIn : accountContent.switchToSignUp}
-                </button>
+                </Button>
+                {mode !== "signup" && (
+                  <Button variant="link" type="button" disabled={busy} className="w-full text-sm"
+                    onClick={() => { setMode(mode === "email" ? "signin" : "email"); setNotice(""); }}>
+                    {mode === "email" ? accountContent.signInTitle : accountContent.emailSignInTitle}
+                  </Button>
+                )}
               </form>
             </div>
           ) : (
@@ -203,7 +235,7 @@ const Account = () => {
                       {accountContent.signedInGreeting}
                       {greeting ? `, ${greeting}` : ""}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground break-all">
                       {accountContent.emailLine} {email}
                     </p>
                   </div>
@@ -218,19 +250,14 @@ const Account = () => {
                 </Button>
               </div>
 
-              <div className="space-y-3">
-                <h2 className="font-serif text-2xl">{accountContent.verificationTitle}</h2>
-                <p className="text-sm text-muted-foreground max-w-xl">{accountContent.verificationOptional}</p>
-                <Button variant="outline" onClick={verifyEmail} disabled={busy} className="rounded-none gap-2">
-                  <MailCheck className="h-4 w-4" />
-                  {busy ? accountContent.busyNotice : accountContent.verificationButton}
-                </Button>
-                {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
-              </div>
-
               <div>
                 <h2 className="font-serif text-2xl mb-6">{accountContent.ordersTitle}</h2>
-                {orders.length === 0 ? (
+                {loadError ? (
+                  <div role="alert" className="space-y-3">
+                    <p className="text-sm text-destructive">{accountContent.ordersError}</p>
+                    <Button variant="outline" onClick={() => void refresh()}>{accountContent.retryButton}</Button>
+                  </div>
+                ) : orders.length === 0 ? (
                   <div className="py-16 text-center border border-dashed border-border">
                     <Package className="w-12 h-12 mx-auto mb-5 text-muted-foreground/30" />
                     <p className="text-muted-foreground mb-8">{accountContent.ordersEmpty}</p>

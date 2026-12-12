@@ -1,5 +1,9 @@
 # Current tasks
 
+- [x] Simplify account access: small optional verification notice at the top, customer-initiated email-link access, auth-lock-safe session refresh and honest order-loading errors; immediate sign-in requires the separate project's mandatory confirmation setting to be disabled.
+- [x] Explain where the owner can find Confirm email in the separate project's Authentication → Sign In / Providers → Email settings; current public settings still show confirmation required, and owner save/new-signup verification remains pending.
+- [ ] Link checkout orders to delivery tracking and automatically create guest customer records without mandatory signup; blocked on owner-controlled external deployment and verified cutover readiness. Use authenticated user IDs for new signed-in orders and inbox-proven/order-specific access for guests, never email-only access to historical orders. Existing Cloud checkout remains unchanged.
+
 - [x] Phase 1 inspection: verified the existing Lovable Cloud connection, live stock read (HTTP 200), stock RLS/grants, and server-only stock function execution; no records changed.
 - [x] Prepare docs/database/01-foundation.sql for the empty external project; all 15 local PostgreSQL integration tests and 28 existing website tests passed. No live database or website connection changes made.
 - [x] Owner applied Step 1 in the separate account and confirmed eight tables with row_security_enabled = true; this is owner-reported, not independently inspected.

@@ -14,3 +14,5 @@
 - Keep external order sign-in testing in a standalone owner-operated HTML tool with memory-only tokens, the fixed fictional request and no automatic retries; this avoids exposing privileged keys or changing the working shop.
 - Customer-account screens use their own client in src/lib/accountBackend.ts pointed at the owner's separate database; the managed Cloud client in src/integrations/supabase/client.ts stays untouched so the shop keeps running on Cloud.
 - Optional account email verification uses an email sign-in link for the revalidated current user, never auto-confirm timestamps or editable metadata as a verified badge; this avoids falsely claiming independent inbox verification.
+- Schedule account refresh outside auth-change callbacks to avoid session-lock deadlocks; sending an access link never counts as signing in.
+- Link new orders to server-validated user IDs, and claim guest orders only with inbox-proven or secure order-specific access; optional-confirmation signup and a typed email are not proof of ownership of past orders.

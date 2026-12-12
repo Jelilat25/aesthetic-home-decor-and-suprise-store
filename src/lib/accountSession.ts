@@ -111,8 +111,16 @@ export const currentAccountUser = async () => {
 
 /** Run `handler` whenever the login changes. Returns a way to stop listening. */
 export const onAccountChange = (handler: () => void) => {
-  const { data } = accountClient.auth.onAuthStateChange(() => handler());
-  return () => data.subscription.unsubscribe();
+  // Auth callbacks run while the client's session lock is held. Read the
+  // session only after it is released, otherwise signup can stall.
+  let active = true;
+  const { data } = accountClient.auth.onAuthStateChange(() => {
+    setTimeout(() => { if (active) handler(); }, 0);
+  });
+  return () => {
+    active = false;
+    data.subscription.unsubscribe();
+  };
 };
 
 /** Create a customer account. Returns a friendly message when it fails. */
@@ -152,6 +160,21 @@ export const signInToAccount = async (
 export const signOutOfAccount = async (): Promise<boolean> => {
   const { error } = await accountClient.auth.signOut();
   return !error;
+};
+
+/** Customer-initiated passwordless access. Sending a link does not sign anyone
+ * in or attach historical orders based only on the email they typed. */
+export const sendAccountAccessLink = async (email: string): Promise<AccountResult> => {
+  const address = email.trim().toLowerCase();
+  if (!address) return { ok: false, needsConfirmation: false, message: "Please enter your email address." };
+  const { error } = await accountClient.auth.signInWithOtp({
+    email: address,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account`,
+    },
+  });
+  return { ok: !error, needsConfirmation: false, message: error ? friendlyMessage(error.message) : "" };
 };
 
 /** Optional proof of inbox access via an email sign-in link. Auto-confirmed
@@ -203,7 +226,7 @@ export const loadAccountProfile = async (userId: string): Promise<AccountProfile
   return { id: userId, displayName: name, phone: "", recordMissing: Boolean(error) };
 };
 
-/** The customer's own orders with their lines. Empty when nothing can be read. */
+/** The customer's own orders with their lines. Failed reads are not empty orders. */
 export const loadAccountOrders = async (): Promise<AccountOrder[]> => {
   const [orders, lines] = await Promise.all([
     accountClient
@@ -214,6 +237,6 @@ export const loadAccountOrders = async (): Promise<AccountOrder[]> => {
       .from("order_items")
       .select("order_id, product_name, quantity, line_total_minor"),
   ]);
-  if (orders.error) return [];
+  if (orders.error || lines.error) throw new Error("Account orders could not be loaded.");
   return groupOrders(orders.data ?? [], lines.data ?? []);
 };
