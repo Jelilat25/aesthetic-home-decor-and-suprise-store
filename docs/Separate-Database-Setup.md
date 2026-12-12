@@ -6,7 +6,30 @@ You confirmed that your separate database project is empty and supplied its dash
 
 **It has not been connected to this website.** A link does not give this assistant permission or tools to manage that account. This project's database tools are attached to its existing Lovable Cloud database. Replacing a public URL alone does not move tables, stock, order functions or authentication settings.
 
-The current website remains unchanged. Its order requests and shared stock still use Cloud. No external tables or policies have been applied or tested. This is a setup checklist, not an executable migration or a completed foundation.
+The current website remains unchanged. Its order requests and shared stock still use Cloud. You ran the public-table inspection in your own SQL Editor and reported "Success. No rows returned". This confirms the reported absence of public tables; I have not independently accessed that project.
+
+The first executable setup is now available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. It has **not yet been applied or verified in your external project**, so Phase 1 is not complete.
+
+## Your next step — create the empty foundation
+
+1. Open `docs/database/01-foundation.sql` in GitHub and use **Raw** to see the full script, or open the downloadable copy supplied in chat in a plain-text editor.
+2. Copy the entire file, including `begin;`, `commit;` and the final inspection query.
+3. In the SQL Editor of your **empty separate project**, create a new query and paste it. Do not run it in the working shop's Cloud database.
+4. Click **Run**. If the editor warns that permissions are being revoked, this script deliberately removes browser write access; it does not drop tables or delete records.
+5. Expect eight table names, each with `row_security_enabled` set to `true`. Share that result or the exact error message, without passwords or keys.
+6. Stop there. Do not change website connection values, add starting stock, assign administrators or enable payments yet.
+
+The script creates `profiles`, `user_roles`, `products`, `product_stock`, `orders`, `order_items`, `payments` and `order_status_history`. It creates the protected role-check helper and read policies. It inserts no products, stock quantities, users, roles, orders or payments. It deliberately does not deploy `adjust_stock` or `place-order`; we will prepare their transfer after verifying these tables.
+
+The setup is transactional and refuses to overwrite existing foundation tables. If it fails, report the error rather than deleting anything or repeatedly running fragments. If it succeeds, do not run the creation script again.
+
+### What the local tests establish — and what they do not
+
+The local PostgreSQL tests exercised the actual SQL: eight RLS-protected tables; anonymous catalogue/stock reads but no private reads; two-customer isolation including child records; explicit staff read access; blocked customer role, price, payment, stock and status changes; own-profile field restrictions; separate status sets; a verification-timestamp requirement on Paid payment records; contact shipping with no added fee; and minor-unit totals.
+
+These are **local results**, using a minimal simulated authentication schema. They do not establish your destination's authentication configuration, API behaviour, function deployment or real gateway verification. No customer receipt-confirmation operation exists yet; all direct customer status writes are locked. Account/profile creation, server-calculated orders, verified payments, status updates and automatic history recording remain later implementations.
+
+For a developer to repeat the local tests: `nix shell nixpkgs#postgresql -c python3 src/test/foundation_database_test.py` (or run Python directly with a complete PostgreSQL installation available). The runner uses only a temporary local database and removes it afterward; never paste the test runner into the destination SQL Editor.
 
 ## What you can do now
 
@@ -92,4 +115,4 @@ The final Phase 1 report must list created/reused tables, applied security rules
 
 ## What is still blocked
 
-External schema application, external function deployment, destination security tests and the connection switch all require an authorised external setup path that this project's current tools do not provide. No export or privileged key pasted into chat fixes that limitation. Until those actions are performed, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
+The schema script is ready for you to apply in your own SQL Editor. External application and security verification still await your results; the database tools attached here cannot independently inspect that destination. Stock transfer, external function deployment and the connection switch remain pending. No privileged key pasted into chat fixes the access limitation. Until those actions are performed and tested, Phase 1 remains incomplete and the existing website should stay connected to Cloud.

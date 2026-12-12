@@ -1,0 +1,180 @@
+"""Run: python3 src/test/foundation_database_test.py
+
+Integration tests for the owner-applied SQL, using a disposable LOCAL PostgreSQL
+cluster under /tmp. Never connects to Cloud or the owner's external account.
+Requires PostgreSQL binaries; root uses the existing unprivileged nobody user.
+The minimal auth schema below is a LOCAL test fixture, not a migration.
+"""
+import os
+from pathlib import Path
+import pwd
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+CUSTOMER_A = "11111111-1111-4111-8111-111111111111"
+CUSTOMER_B = "22222222-2222-4222-8222-222222222222"
+ADMIN = "33333333-3333-4333-8333-333333333333"
+ORDER_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+ORDER_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+
+class FoundationDatabaseTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        for binary in ("initdb", "pg_ctl", "psql"):
+            if not shutil.which(binary):
+                raise RuntimeError(f"Local integration tests require {binary}")
+        cls.folder = Path(tempfile.mkdtemp(prefix="jelilat-foundation-"))
+        cls.data = cls.folder / "data"
+        cls.prefix = []
+        if os.geteuid() == 0:
+            account = pwd.getpwnam("nobody")
+            os.chown(cls.folder, account.pw_uid, account.pw_gid)
+            cls.prefix = ["runuser", "-u", "nobody", "--"]
+        cls.started = False
+        cls.addClassCleanup(cls.cleanup)
+        subprocess.run(cls.prefix + ["initdb", "-D", str(cls.data), "-U", "foundation_owner", "-A", "trust", "--no-locale"], check=True, capture_output=True, text=True)
+        subprocess.run(cls.prefix + ["pg_ctl", "-D", str(cls.data), "-l", str(cls.folder / "server.log"), "-o", f"-k {cls.folder} -c listen_addresses=''", "-w", "start"], check=True, capture_output=True, text=True)
+        cls.started = True
+        cls.sql("""
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create table auth.users (id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          grant usage on schema auth to anon, authenticated, service_role;
+          grant execute on function auth.uid() to anon, authenticated, service_role;
+        """)
+        cls.sql((ROOT / "docs/database/01-foundation.sql").read_text())
+        cls.sql(f"""
+          insert into auth.users values ('{CUSTOMER_A}'), ('{CUSTOMER_B}'), ('{ADMIN}');
+          insert into public.profiles (id, display_name) values
+            ('{CUSTOMER_A}', 'Customer A'), ('{CUSTOMER_B}', 'Customer B'), ('{ADMIN}', 'Staff');
+          insert into public.user_roles (user_id, role) values ('{ADMIN}', 'admin');
+          insert into public.products (id, name, price_minor, currency, active) values
+            ('test-active', 'Active test item', 10000, 'USD', true),
+            ('test-hidden', 'Hidden test item', 10000, 'USD', false);
+          insert into public.product_stock (product_id, stock) values ('test-active', 2);
+          insert into public.orders
+            (id, reference, user_id, currency, subtotal_minor, total_minor,
+             customer_name, customer_email, customer_phone, delivery_address) values
+            ('{ORDER_A}', 'TEST-A', '{CUSTOMER_A}', 'USD', 20000, 20000,
+             'Customer A', 'a@example.invalid', '', '{{}}'),
+            ('{ORDER_B}', 'TEST-B', '{CUSTOMER_B}', 'USD', 10000, 10000,
+             'Customer B', 'b@example.invalid', '', '{{}}');
+          insert into public.order_items (order_id, product_id, product_name, quantity, unit_price_minor) values
+            ('{ORDER_A}', 'test-active', 'Active test item', 2, 10000),
+            ('{ORDER_B}', 'test-active', 'Active test item', 1, 10000);
+          insert into public.payments (order_id, provider, gateway_reference, amount_minor, currency) values
+            ('{ORDER_A}', 'test', 'TEST-PAY-A', 20000, 'USD'),
+            ('{ORDER_B}', 'test', 'TEST-PAY-B', 10000, 'USD');
+          insert into public.order_status_history (order_id, status) values
+            ('{ORDER_A}', 'Awaiting Payment'), ('{ORDER_B}', 'Awaiting Payment');
+        """)
+
+    @classmethod
+    def cleanup(cls):
+        if cls.started:
+            subprocess.run(cls.prefix + ["pg_ctl", "-D", str(cls.data), "-m", "immediate", "-w", "stop"], capture_output=True)
+        shutil.rmtree(cls.folder)
+
+    @classmethod
+    def sql(cls, query, role=None, user=None, fails=False):
+        preamble = f"set role {role};" if role else ""
+        if user:
+            preamble += f"set request.jwt.claim.sub = '{user}';"
+        result = subprocess.run(
+            ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-h", str(cls.folder), "-U", "foundation_owner", "-d", "postgres"],
+            input=preamble + query, capture_output=True, text=True,
+        )
+        if fails:
+            if result.returncode == 0:
+                raise AssertionError("Expected database rejection, but operation succeeded")
+            return result.stderr
+        if result.returncode:
+            raise AssertionError(result.stderr)
+        return result.stdout.strip()
+
+    def test_all_eight_tables_have_rls(self):
+        self.assertEqual(self.sql("select count(*) from pg_tables where schemaname='public' and rowsecurity"), "8")
+
+    def test_anonymous_only_sees_active_catalogue_and_stock(self):
+        self.assertEqual(self.sql("select id from products order by id", role="anon"), "test-active")
+        self.assertEqual(self.sql("select stock from product_stock", role="anon"), "2")
+
+    def test_anonymous_cannot_read_private_tables(self):
+        for table in ("profiles", "user_roles", "orders", "order_items", "payments", "order_status_history"):
+            with self.subTest(table=table):
+                self.assertIn("permission denied", self.sql(f"select * from {table}", role="anon", fails=True))
+
+    def test_two_customers_are_isolated_in_every_private_table(self):
+        for user, order in ((CUSTOMER_A, ORDER_A), (CUSTOMER_B, ORDER_B)):
+            with self.subTest(user=user):
+                self.assertEqual(self.sql("select id from profiles", role="authenticated", user=user), user)
+                self.assertEqual(self.sql("select id from orders", role="authenticated", user=user), order)
+                for table in ("order_items", "payments", "order_status_history"):
+                    self.assertEqual(self.sql(f"select order_id from {table}", role="authenticated", user=user), order)
+
+    def test_explicit_admin_reads_all_orders_and_children(self):
+        for table in ("orders", "order_items", "payments", "order_status_history"):
+            self.assertEqual(self.sql(f"select count(*) from {table}", role="authenticated", user=ADMIN), "2")
+
+    def test_customers_cannot_assign_or_change_roles(self):
+        self.assertIn("permission denied", self.sql(f"insert into user_roles (user_id, role) values ('{CUSTOMER_A}', 'admin')", role="authenticated", user=CUSTOMER_A, fails=True))
+        self.assertIn("permission denied", self.sql("update user_roles set role='admin'", role="authenticated", user=CUSTOMER_A, fails=True))
+        self.assertEqual(self.sql(f"select has_role('{CUSTOMER_A}', 'admin')", role="authenticated", user=CUSTOMER_A), "f")
+
+    def test_customers_can_only_edit_their_own_allowed_profile_fields(self):
+        self.sql(f"update profiles set phone='test-phone' where id='{CUSTOMER_A}'", role="authenticated", user=CUSTOMER_A)
+        self.assertEqual(self.sql(f"select phone from profiles where id='{CUSTOMER_A}'"), "test-phone")
+        self.sql(f"update profiles set phone='wrong' where id='{CUSTOMER_B}'", role="authenticated", user=CUSTOMER_A)
+        self.assertEqual(self.sql(f"select phone from profiles where id='{CUSTOMER_B}'"), "")
+        self.assertIn("permission denied", self.sql("update profiles set created_at=now()", role="authenticated", user=CUSTOMER_A, fails=True))
+
+    def test_browser_cannot_write_stock(self):
+        for role in ("anon", "authenticated"):
+            self.assertIn("permission denied", self.sql("update product_stock set stock=999", role=role, user=CUSTOMER_A, fails=True))
+        self.assertEqual(self.sql("select stock from product_stock"), "2")
+
+    def test_browser_cannot_write_order_prices(self):
+        self.assertIn("permission denied", self.sql("update orders set subtotal_minor=0, total_minor=0", role="authenticated", user=CUSTOMER_A, fails=True))
+        self.assertIn("permission denied", self.sql("update order_items set unit_price_minor=0", role="authenticated", user=CUSTOMER_A, fails=True))
+
+    def test_browser_cannot_mark_payments_paid(self):
+        self.assertIn("permission denied", self.sql("update orders set payment_status='Paid'", role="authenticated", user=CUSTOMER_A, fails=True))
+        self.assertIn("permission denied", self.sql("update payments set status='Paid', verified_at=now()", role="authenticated", user=CUSTOMER_A, fails=True))
+
+    def test_browser_cannot_confirm_receipt_or_change_status(self):
+        self.assertIn("permission denied", self.sql("update orders set order_status='Received'", role="authenticated", user=CUSTOMER_A, fails=True))
+        self.assertIn("permission denied", self.sql(f"insert into order_status_history (order_id, status) values ('{ORDER_A}', 'Received')", role="authenticated", user=CUSTOMER_A, fails=True))
+
+    def test_order_and_payment_status_sets_are_separate(self):
+        for status in ("Awaiting Payment", "Processing", "Shipped", "Delivered", "Received", "Cancelled"):
+            self.sql(f"update orders set order_status='{status}' where id='{ORDER_A}'")
+        self.sql(f"update orders set order_status='Awaiting Payment' where id='{ORDER_A}'")
+        for status in ("Pending", "Paid", "Failed", "Refunded"):
+            self.sql(f"update orders set payment_status='{status}' where id='{ORDER_A}'")
+        self.sql(f"update orders set payment_status='Pending' where id='{ORDER_A}'")
+        self.assertIn("check constraint", self.sql("update orders set order_status='Paid'", fails=True))
+        self.assertIn("check constraint", self.sql("update orders set payment_status='Delivered'", fails=True))
+
+    def test_paid_payment_requires_verification_timestamp(self):
+        self.assertIn("check constraint", self.sql("update payments set status='Paid', verified_at=null", fails=True))
+
+    def test_contact_shipping_does_not_add_a_shipping_fee(self):
+        self.assertIn("check constraint", self.sql("update orders set contact_for_shipping=true, shipping_minor=500, total_minor=subtotal_minor+500", fails=True))
+
+    def test_line_and_order_totals_use_minor_units(self):
+        self.assertEqual(self.sql(f"select line_total_minor from order_items where order_id='{ORDER_A}'"), "20000")
+        self.assertIn("check constraint", self.sql("update orders set total_minor=subtotal_minor+1", fails=True))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
