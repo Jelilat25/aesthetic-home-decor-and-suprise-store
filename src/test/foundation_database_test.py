@@ -8,6 +8,7 @@ The minimal auth schema below is a LOCAL test fixture, not a migration.
 import csv
 import io
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import pwd
 import shutil
@@ -88,12 +89,12 @@ class FoundationDatabaseTests(unittest.TestCase):
         shutil.rmtree(cls.folder)
 
     @classmethod
-    def sql(cls, query, role=None, user=None, fails=False):
+    def sql(cls, query, role=None, user=None, fails=False, database="postgres"):
         preamble = f"set role {role};" if role else ""
         if user:
             preamble += f"set request.jwt.claim.sub = '{user}';"
         result = subprocess.run(
-            ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-h", str(cls.folder), "-U", "foundation_owner", "-d", "postgres"],
+            ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-h", str(cls.folder), "-U", "foundation_owner", "-d", database],
             input=preamble + query, capture_output=True, text=True,
         )
         if fails:
@@ -103,6 +104,65 @@ class FoundationDatabaseTests(unittest.TestCase):
         if result.returncode:
             raise AssertionError(result.stderr)
         return result.stdout.strip()
+
+    @contextmanager
+    def empty_transfer_database(self):
+        database = "catalogue_transfer_test"
+        self.sql(f"create database {database}")
+        try:
+            self.sql("""
+              create schema auth;
+              create table auth.users (id uuid primary key);
+              create function auth.uid() returns uuid language sql stable as $$
+                select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+              $$;
+              grant usage on schema auth to anon, authenticated, service_role;
+              grant execute on function auth.uid() to anon, authenticated, service_role;
+            """, database=database)
+            self.sql((ROOT / "docs/database/01-foundation.sql").read_text(), database=database)
+            yield database
+        finally:
+            self.sql(f"drop database {database}")
+
+    def test_catalogue_transfer_preserves_all_current_stock_not_starting_stock(self):
+        with self.empty_transfer_database() as database:
+            self.sql((ROOT / "docs/database/04-copy-catalogue-and-stock.sql").read_text(), database=database)
+            actual = self.sql("select product_id, stock from product_stock order by product_id", database=database)
+            self.assertEqual(dict(line.split("|") for line in actual.splitlines()), {
+                "arc-pendant": "4", "brass-candleholder": "3", "gift-box": "4",
+                "jute-floor-cushion": "1", "linen-throw": "5", "marble-tray": "6",
+                "oak-dining-table": "1", "orb-table-lamp": "4", "rattan-accent-chair": "0",
+                "sculptural-vase": "12", "serving-bowl": "8", "velvet-dining-chair": "2",
+                "vessel-collection": "3", "winter-candle": "14", "wool-cushion": "7",
+                "woven-lounge-chair": "1",
+            })
+            self.assertEqual(self.sql("select count(*) from products", database=database), "16")
+
+    def test_catalogue_transfer_preserves_dollar_prices_and_discounts(self):
+        with self.empty_transfer_database() as database:
+            self.sql((ROOT / "docs/database/04-copy-catalogue-and-stock.sql").read_text(), database=database)
+            self.assertEqual(self.sql("""
+              select id, price_minor, currency, sale_percent from products
+              where id in ('orb-table-lamp','velvet-dining-chair','jute-floor-cushion') order by id
+            """, database=database),
+                "jute-floor-cushion|8900|USD|10\norb-table-lamp|29500|USD|20\nvelvet-dining-chair|38000|USD|25")
+            self.assertEqual(self.sql("select count(*) from products where currency <> 'USD'", database=database), "0")
+
+    def test_catalogue_transfer_cannot_reset_stock_on_repeat(self):
+        with self.empty_transfer_database() as database:
+            script = (ROOT / "docs/database/04-copy-catalogue-and-stock.sql").read_text()
+            self.sql(script, database=database)
+            self.sql("update product_stock set stock=2 where product_id='orb-table-lamp'", database=database)
+            self.assertIn("already contains records", self.sql(script, database=database, fails=True))
+            self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'", database=database), "2")
+
+    def test_catalogue_transfer_refuses_nonempty_destination_without_partial_insert(self):
+        with self.empty_transfer_database() as database:
+            self.sql("insert into products (id,name,price_minor,currency) values ('existing','Existing item',12300,'USD')", database=database)
+            self.assertIn("already contains records", self.sql(
+                (ROOT / "docs/database/04-copy-catalogue-and-stock.sql").read_text(), database=database, fails=True))
+            self.assertEqual(self.sql("select id from products", database=database), "existing")
+            self.assertEqual(self.sql("select count(*) from product_stock", database=database), "0")
 
     def test_all_eight_tables_have_rls(self):
         self.assertEqual(self.sql("select count(*) from pg_tables where schemaname='public' and rowsecurity"), "8")

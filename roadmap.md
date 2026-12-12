@@ -8,6 +8,7 @@
 - [x] Owner reported Customer B passed all six private-table checks in Step 3 using simulated claims; Customer A's result was not included.
 - [x] Owner ran Step 3 v2 and reported all twelve rows passed: both customers can see their own test records and cannot see the other's across six private tables. These are restricted-role simulated-claim database tests, not real sign-in/API verification; fictional records roll back.
 - [x] Owner supplied the separate-project publishable key. Direct anonymous API checks passed: products and stock returned HTTP 200 with empty lists; all six private tables returned HTTP 401 / 42501 permission denied. No records or website connection changed; real signed-in tests remain pending.
+- [ ] Owner to run Step 4, docs/database/04-copy-catalogue-and-stock.sql, in the separate project and share its sixteen-row result. Prepared from inspected current stock, not starting numbers, with unchanged dollar prices/discounts and a nonempty-table guard. This is a preparation snapshot; fresh stock reconciliation is mandatory before cutover.
 - [ ] Phase 1 separate-account foundation: real sign-in/API tests, staff access, trusted-server grants/function configuration, stock transfer, order-function deployment and the connection switch remain pending. Current tools only reach Cloud; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 

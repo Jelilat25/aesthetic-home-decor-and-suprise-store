@@ -18,6 +18,14 @@ Both customers' SQL privacy checks passed according to the owner's supplied resu
 
 The public endpoints respond correctly, but the destination catalogue and stock are still empty. Prepare trusted catalogue data and transfer actual current stock quantities rather than the starting numbers, then deploy and test the existing order-request function and its private settings through the owner's external account. The working shop must remain on Cloud until destination reads and controlled checkout tests pass. Public API access alone cannot perform this protected setup.
 
+### Step 4 — first catalogue and stock copy
+
+Run the entire [database/04-copy-catalogue-and-stock.sql](database/04-copy-catalogue-and-stock.sql) alone in the separate project's SQL Editor, replacing all previous editor text. It adds sixteen products and sixteen matching stock rows in one transaction, refuses any nonempty destination catalogue/stock, and returns one sixteen-row table. Share that result; do not rerun a successful import or delete records to bypass its guard.
+
+The prepared copy uses stock inspected in Cloud on 2026-12-12, not the initial product-file values: the dining table has 1 left, the orb lamp 4 and the winter candle 14. It preserves existing product IDs, base prices, USD currency and effective sale percentages. It does not alter the working shop, permissions, functions, accounts, order tables or website connection; the storefront still reads its code-based catalogue and Cloud stock.
+
+This is a preparation snapshot, not continuous synchronisation. Cloud can keep taking orders while we prepare the destination, so the copy can become stale. Before switching the live site we must briefly pause new checkout requests, reconcile final Cloud quantities and any in-flight orders, and verify the destination function before resuming on one database. Never use this snapshot for cutover without refreshing it. The next step after confirmed import is protected stock/order-function deployment and testing; no paid checkout is introduced here.
+
 ## Completed step — customer SQL privacy testing
 
 The owner created two temporary test accounts and supplied their user IDs, without passwords or keys. The next script is [database/03-test-customer-privacy.sql](database/03-test-customer-privacy.sql); the downloadable copy supplied in chat already contains the owner's IDs. The repository copy uses local fixture IDs which must be replaced before external use.
