@@ -215,7 +215,7 @@ export const accountContent = {
   browseButton: "Browse products",
   signOutButton: "Sign out",
   verificationTitle: "Email verification",
-  verificationOptional: "For added safety, verify your email. This is optional.",
+  verificationOptional: "For added safety, verify your email.",
   verificationButton: "Verify email",
   verificationSent: "Email link requested. Check your inbox and spam folder, then open the sign-in link to confirm access to your email.",
   verificationError: "We couldn't request your email link. Please try again.",
