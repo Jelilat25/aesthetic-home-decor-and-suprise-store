@@ -12,7 +12,7 @@ import { shippingSettings, statePrices } from "@/data/shipping";
 import { isNigeria, shippingFor } from "@/lib/shipping";
 import { brand, contactContent } from "@/content/siteContent";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { shopClient } from "@/lib/shopBackend";
 import { refreshLiveStock } from "@/lib/liveStock";
 import { accountOrderToken, rememberOrderAccess } from "@/lib/shopTracking";
 import { checkoutStockChanged } from "@/lib/checkoutRequest";
@@ -171,7 +171,7 @@ const Checkout = () => {
        *   2. email the order to your Formspree address
        *   3. put the stock back if the email fails
        *   4. hand back the order number to show the customer */
-      const { data, error } = await supabase.functions.invoke("place-order", {
+      const { data, error } = await shopClient.functions.invoke("place-order", {
         body: {
           formspree_url: contactContent.formspreeUrl,
           request_id,

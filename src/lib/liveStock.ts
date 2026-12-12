@@ -17,7 +17,7 @@
  *  If the numbers can't be read (no internet, backend asleep), the site
  *  falls back to the `stock:` line on each product in src/data/products.ts.
  * ============================================================================= */
-import { supabase } from "@/integrations/supabase/client";
+import { shopClient } from "@/lib/shopBackend";
 
 let live: Record<string, number> = {};
 let pending: Promise<void> | null = null;
@@ -41,7 +41,7 @@ export const liveStockIsLoaded = () => Object.keys(live).length > 0;
 export const loadLiveStock = (): Promise<void> => {
   if (!pending) {
     pending = Promise.resolve(
-      supabase
+      shopClient
         .from("product_stock")
         .select("product_id, stock")
         .then(({ data, error }) => {

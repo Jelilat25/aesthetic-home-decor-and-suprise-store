@@ -1,7 +1,7 @@
 // Read the shop's actual Cloud requests through its locked tracking function.
 // Guest access is per order and never an authentication session or email lookup.
 import { accountClient } from "@/lib/accountBackend";
-import { supabase } from "@/integrations/supabase/client";
+import { shopClient } from "@/lib/shopBackend";
 import type { AccountOrder } from "@/lib/accountSession";
 
 const accessKey = "jelilat-decor-order-access";
@@ -45,7 +45,7 @@ export async function loadTrackedShopOrders(guestOnly = false): Promise<ShopTrac
   const account_token = guestOnly ? "" : await accountOrderToken();
   const tracking_token = orderAccessToken();
   if (!account_token && !tracking_token) return {orders:[],guestName:"",guestEmail:"",inboxProven:false};
-  const { data,error } = await supabase.functions.invoke("shop-order-history",{
+  const { data,error } = await shopClient.functions.invoke("shop-order-history",{
     body: { account_token: account_token || undefined, tracking_token: tracking_token || undefined },
   });
   if (error || !Array.isArray(data?.orders)) throw new Error("Shop orders could not be loaded.");

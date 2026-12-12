@@ -62,3 +62,6 @@
 - [ ] Owner to check the test order email in Formspree (order JD-261211-SC6VL2) and delete it
 - [ ] Real payments (card/transfer) so an order is confirmed by payment, not by the form alone
 - [x] Shipping by Nigerian state, heavy-item extra, "we will contact you" switch, order numbers + Formspree order details
+
+- [x] Step 13 separate shop acceptance: all 12 checks passed (owner PDF, 2026-12-12)
+- [ ] Step 14 cutover: owner runs 14-cutover-stock.sql, sets GitHub variable SHOP_BACKEND=separate, re-runs deploy, then test one real order; later pause Cloud checkout
