@@ -124,7 +124,10 @@ export const createAccount = async (
   const { data, error } = await accountClient.auth.signUp({
     email,
     password,
-    options: { data: { display_name: displayName } },
+    options: {
+      data: { display_name: displayName },
+      emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account`,
+    },
   });
   if (error) {
     return { ok: false, needsConfirmation: false, message: friendlyMessage(error.message) };
@@ -149,6 +152,28 @@ export const signInToAccount = async (
 export const signOutOfAccount = async (): Promise<boolean> => {
   const { error } = await accountClient.auth.signOut();
   return !error;
+};
+
+/** Optional proof of inbox access via an email sign-in link. Auto-confirmed
+ * timestamps are not independent proof of email ownership, so do not show a
+ * verified badge based on them or grant any additional privileges. */
+export const sendAccountVerification = async (): Promise<AccountResult> => {
+  const user = await currentAccountUser();
+  if (!user?.email) {
+    return { ok: false, needsConfirmation: false, message: "Please sign in first." };
+  }
+  const { error } = await accountClient.auth.signInWithOtp({
+    email: user.email,
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account`,
+    },
+  });
+  return {
+    ok: !error,
+    needsConfirmation: false,
+    message: error ? friendlyMessage(error.message) : "",
+  };
 };
 
 /**

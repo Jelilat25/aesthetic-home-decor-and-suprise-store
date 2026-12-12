@@ -55,10 +55,33 @@ no products, no stock, no orders and no authentication records.
 4. You should see *"Hello, …"*, your email, and *"No orders yet"*.
 5. Use **Sign out**, then **Create an account** with a new email address.
 
-If the project asks customers to confirm their email first, the page says so and
-tells the customer to open the link we sent. If you would rather customers sign
-in immediately, turn email confirmation off in your own project's authentication
-settings — tell me which you chose and I will keep the wording matched.
+### Immediate sign-in and optional email verification
+
+The owner chose immediate sign-in without mandatory email confirmation. In your
+**separate account project's** authentication email settings, turn **Confirm email**
+off and save. This assistant cannot change or inspect that project's settings;
+the available Cloud settings tools affect the working shop, not this destination.
+Do not change the working shop's settings.
+
+Keep email/password sign-up and email sign-in links enabled. Allow the site's
+full `/account` address as an authentication redirect, including any GitHub
+repository path. Allow the preview's `/account` address too when testing there.
+
+Signed-in customers now have an optional **Verify email** button. It requests an
+email sign-in link for their revalidated account address without creating a new
+account. Opening the link proves access to that inbox and returns to Account;
+skipping it does not block account use. An accepted request is not proof of
+delivery. Check inbox and Spam, and report sending failures.
+
+With mandatory confirmation disabled, the auth service auto-confirms email
+addresses. This page deliberately does not present that timestamp as a separately
+verified badge or give extra access for clicking the link. A durable, independently
+verified email status would require separate trusted-server verification.
+
+After saving the setting, test a new account: it should show the signed-in account
+page immediately. Click **Verify email** and confirm the received link returns to
+Account. Real sign-up and delivery still need owner verification; no passwords
+or sign-in links should be shared in chat.
 
 ## What this stage does not do yet
 

@@ -4,7 +4,7 @@
  * (src/lib/accountBackend.ts); the shop and checkout are unaffected. */
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { LogOut, Package, UserRound } from "lucide-react";
+import { LogOut, MailCheck, Package, UserRound } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import {
   minorToUnits,
   signInToAccount,
   signOutOfAccount,
+  sendAccountVerification,
 } from "@/lib/accountSession";
 import { accountContent } from "@/content/siteContent";
 import { money } from "@/lib/shop";
@@ -56,6 +57,19 @@ const Account = () => {
   };
 
   const greeting = profile?.displayName?.trim() || email;
+
+  const verifyEmail = async () => {
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await sendAccountVerification();
+      setNotice(result.ok ? accountContent.verificationSent : result.message);
+    } catch {
+      setNotice(accountContent.verificationError);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Layout>
@@ -202,6 +216,16 @@ const Account = () => {
                   <LogOut className="w-4 h-4" />
                   {accountContent.signOutButton}
                 </Button>
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="font-serif text-2xl">{accountContent.verificationTitle}</h2>
+                <p className="text-sm text-muted-foreground max-w-xl">{accountContent.verificationOptional}</p>
+                <Button variant="outline" onClick={verifyEmail} disabled={busy} className="rounded-none gap-2">
+                  <MailCheck className="h-4 w-4" />
+                  {busy ? accountContent.busyNotice : accountContent.verificationButton}
+                </Button>
+                {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
               </div>
 
               <div>

@@ -176,6 +176,11 @@ export const accountContent = {
   paymentLine: "Payment",
   browseButton: "Browse products",
   signOutButton: "Sign out",
+  verificationTitle: "Email verification",
+  verificationOptional: "Optional: confirm access to your inbox with an email sign-in link. You can keep using your account without it.",
+  verificationButton: "Verify email",
+  verificationSent: "Email link requested. Check your inbox and spam folder, then open the sign-in link to confirm access to your email.",
+  verificationError: "We couldn't request your email link. Please try again.",
 };
 
 /* -----------------------------------------------------------------------------

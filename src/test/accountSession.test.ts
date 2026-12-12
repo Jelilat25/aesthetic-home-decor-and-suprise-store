@@ -2,11 +2,12 @@
  * Runs against a stand-in account database; no network and no real records. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { signUp, signInWithPassword, signOut, getUser } = vi.hoisted(() => ({
+const { signUp, signInWithPassword, signOut, getUser, signInWithOtp } = vi.hoisted(() => ({
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   getUser: vi.fn(),
+  signInWithOtp: vi.fn(),
 }));
 
 vi.mock("@/lib/accountBackend", () => ({
@@ -16,6 +17,7 @@ vi.mock("@/lib/accountBackend", () => ({
       signInWithPassword,
       signOut,
       getUser,
+      signInWithOtp,
       onAuthStateChange: vi.fn(() => ({
         data: { subscription: { unsubscribe: vi.fn() } },
       })),
@@ -32,6 +34,7 @@ import {
   groupOrders,
   minorToUnits,
   signInToAccount,
+  sendAccountVerification,
 } from "@/lib/accountSession";
 
 describe("account messages", () => {
@@ -131,7 +134,10 @@ describe("create account", () => {
       expect.objectContaining({
         email: "a@example.test",
         password: "password123",
-        options: { data: { display_name: "A" } },
+        options: {
+          data: { display_name: "A" },
+          emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account`,
+        },
       }),
     );
   });
@@ -180,5 +186,37 @@ describe("sign in", () => {
       email: "a@example.test",
       password: "wrong",
     });
+  });
+});
+
+describe("optional email verification", () => {
+  beforeEach(() => {
+    getUser.mockReset();
+    signInWithOtp.mockReset();
+  });
+
+  it("sends the signed-in customer an optional link without creating another account", async () => {
+    getUser.mockResolvedValue({ data: { user: { email: "customer@example.test" } } });
+    signInWithOtp.mockResolvedValue({ error: null });
+    expect(await sendAccountVerification()).toEqual({ ok: true, needsConfirmation: false, message: "" });
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: "customer@example.test",
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account`,
+      },
+    });
+  });
+
+  it("requires a revalidated signed-in user before requesting verification", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    expect((await sendAccountVerification()).ok).toBe(false);
+    expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("does not report success when sending the optional link fails", async () => {
+    getUser.mockResolvedValue({ data: { user: { email: "customer@example.test" } } });
+    signInWithOtp.mockResolvedValue({ error: { message: "Email rate limit exceeded" } });
+    expect((await sendAccountVerification()).ok).toBe(false);
   });
 });

@@ -20,7 +20,8 @@
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 
 - [x] Phase 2 started (owner chose customer accounts): account screens built — create account, sign in, sign out, own order list — on a dedicated client in src/lib/accountBackend.ts pointed at the separate project; the managed Cloud client and the shop are untouched. 69 website tests and 40 database integration tests pass; the live preview shows the page, sends sign-up/sign-in to the separate project only, and reports failures in customer words.
-- [ ] Phase 2 to finish: owner applies docs/database/10-account-profile-access.sql in the separate project (four true values), then confirms a real sign-up and sign-in in the browser. Email-confirmation setting is the owner's choice. Shop stays on Cloud.
+- [ ] Phase 2 to finish: owner applies docs/database/10-account-profile-access.sql in the separate project (four true values), disables mandatory email confirmation in that project's email settings as requested, allows Account redirects, then confirms immediate real sign-up and optional verification-link delivery/return. External settings require owner action; shop stays on Cloud.
+- [x] Add optional email verification to the signed-in Account page: 15 account tests pass; desktop and phone browser checks with fictional network responses show immediate signup reaches Account and requests one link without creating another account. Real external settings, email delivery and link return remain owner-dependent, not verified by these mocked checks.
 
 - [x] Create a comprehensive owner handbook in Markdown and PDF, covering every repository file, editing examples, publishing, current limitations and future payments/communications/AI support (docs/Jelilat-Decor-Website-Handbook.md and .pdf; 47 pages, visually checked; all 28 existing tests passed).
 
