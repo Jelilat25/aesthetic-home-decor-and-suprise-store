@@ -13,7 +13,7 @@ Official Lovable documentation does not provide a one-step transfer of a Cloud-e
 - The server's `place-order` function calls `adjust_stock` and sends order requests to Formspree. It does not save orders or order items into database tables.
 - Products, prices, sale settings and shipping settings currently live in website source files.
 - No new profiles, roles, orders, order items, payment or history tables were created in Cloud. The owner ran the public-table inspection in the separate account and reported "Success. No rows returned"; this is owner-reported, not an independently verified destination inspection.
-- Prepared `docs/database/01-foundation.sql` for owner application in the empty destination. It creates eight protected foundation tables, but no catalogue/stock data or website connection change. It has not yet been applied there.
+- Prepared `docs/database/01-foundation.sql` for owner application in the empty destination. The owner now confirms it succeeded with eight tables and `row_security_enabled = true`. No catalogue/stock data or website connection change was included; destination security is not yet independently verified.
 
 ## 3. Verified existing security
 
@@ -43,7 +43,7 @@ The existing checkout sends price text, initial stock values and a Formspree des
 
 ## 5. Manual input needed
 
-The owner confirmed that nothing has been created in the separate account, supplied its project dashboard link and ran the read-only public-table query. No schema-only export is needed at this point. A dashboard link identifies a project but does not authorise database access. The tools attached to this Lovable project still reach only its existing Cloud database; they cannot apply migrations or deploy functions to the separate account. The owner can now apply the prepared first script through their own SQL Editor and report the eight-table result or any errors.
+The owner supplied the separate project's dashboard link, confirmed it was empty, and has now reported successful Step 1 application: eight tables, all with row security enabled. A dashboard link identifies a project but does not authorise database access. The tools attached to this Lovable project still reach only its existing Cloud database; they cannot apply migrations or deploy functions to the separate account. The next owner action is to run `docs/database/02-check-foundation.sql` and share both read-only result sets for grants/policy review; actual access tests remain outstanding.
 
 See [Separate database setup checklist](Separate-Database-Setup.md) for the manual transfer sequence and acceptance checks. Do not supply a database password or privileged key in chat as a workaround for the missing connection.
 

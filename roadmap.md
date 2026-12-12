@@ -2,7 +2,8 @@
 
 - [x] Phase 1 inspection: verified the existing Lovable Cloud connection, live stock read (HTTP 200), stock RLS/grants, and server-only stock function execution; no records changed.
 - [x] Prepare docs/database/01-foundation.sql for the empty external project; all 15 local PostgreSQL integration tests and 28 existing website tests passed. No live database or website connection changes made.
-- [ ] Phase 1 separate-account foundation: owner ran the public-table inspection and reported "Success. No rows returned". Waiting for the owner to run the prepared script in their SQL Editor and share results; destination security verification, stock transfer, order-function deployment and the connection switch remain pending. Current tools only reach Cloud; preserve the current shop meanwhile.
+- [x] Owner applied Step 1 in the separate account and confirmed eight tables with row_security_enabled = true; this is owner-reported, not independently inspected.
+- [ ] Phase 1 separate-account foundation: Step 2 read-only grants/policy inspection prepared in docs/database/02-check-foundation.sql; waiting for owner results. Destination access tests, stock transfer, order-function deployment and the connection switch remain pending. Current tools only reach Cloud; preserve the current shop meanwhile.
 - [ ] Phases 2–7 (accounts, orders/tracking, admin dashboard, Paystack test payments, Resend emails, final testing) — explicitly deferred until the owner requests each phase.
 
 - [x] Create a comprehensive owner handbook in Markdown and PDF, covering every repository file, editing examples, publishing, current limitations and future payments/communications/AI support (docs/Jelilat-Decor-Website-Handbook.md and .pdf; 47 pages, visually checked; all 28 existing tests passed).

@@ -8,9 +8,13 @@ You confirmed that your separate database project is empty and supplied its dash
 
 The current website remains unchanged. Its order requests and shared stock still use Cloud. You ran the public-table inspection in your own SQL Editor and reported "Success. No rows returned". This confirms the reported absence of public tables; I have not independently accessed that project.
 
-The first executable setup is now available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. It has **not yet been applied or verified in your external project**, so Phase 1 is not complete.
+The first executable setup is available in [database/01-foundation.sql](database/01-foundation.sql). It passed 15 integration tests in a disposable local PostgreSQL 17 database. You have now confirmed that it ran in your separate project and returned eight tables with `row_security_enabled = true`. This is owner-reported success; destination grants, policies and actual access still need verification, so Phase 1 is not complete.
 
-## Your next step — create the empty foundation
+## Your next step — check the foundation (read-only)
+
+Run the entire [database/02-check-foundation.sql](database/02-check-foundation.sql) in a new query in the same separate project's SQL Editor. It changes nothing. Share both result sets: the first should have eight rows with every `*_ok` column true; the second lists the policy definitions for review. Row security being enabled alone does not prove that permissions or customer isolation are correct. Do not run Step 1 again.
+
+## Completed step — create the empty foundation
 
 1. Open `docs/database/01-foundation.sql` in GitHub and use **Raw** to see the full script, or open the downloadable copy supplied in chat in a plain-text editor.
 2. Copy the entire file, including `begin;`, `commit;` and the final inspection query.
@@ -34,7 +38,7 @@ For a developer to repeat the local tests: `nix shell nixpkgs#postgresql -c pyth
 ## What you can do now
 
 1. Keep the working Cloud database. Do not remove it to try to reveal a different connection option: removal permanently deletes its database, backups, accounts, stored files and deployed functions.
-2. In your separate account, confirm that the project is active and check its table list. There should be no application tables if it is still empty.
+2. In your separate account, keep the eight newly created foundation tables and run the read-only inspection above.
 3. Locate the project's API settings and identify its **Project URL** and **publishable key** (or legacy anonymous key). These are the two public browser connection values; the dashboard page address is not the API Project URL.
 4. Keep passwords, secret keys and service-role keys private. Do not paste them into chat, website files or GitHub. A public key is not a substitute for protected tables.
 5. Complete the database and function setup below through an authorised external deployment path before changing the website connection. This assistant cannot currently perform that external deployment from this Cloud-enabled project.
@@ -115,4 +119,4 @@ The final Phase 1 report must list created/reused tables, applied security rules
 
 ## What is still blocked
 
-The schema script is ready for you to apply in your own SQL Editor. External application and security verification still await your results; the database tools attached here cannot independently inspect that destination. Stock transfer, external function deployment and the connection switch remain pending. No privileged key pasted into chat fixes the access limitation. Until those actions are performed and tested, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
+You confirmed Step 1 succeeded with eight RLS-enabled tables. Step 2 grants/policy results and actual destination access tests remain pending; the database tools attached here cannot independently inspect that destination. Stock transfer, external function deployment and the connection switch remain pending. No privileged key pasted into chat fixes the access limitation. Until those actions are performed and tested, Phase 1 remains incomplete and the existing website should stay connected to Cloud.
