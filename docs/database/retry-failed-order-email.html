@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Jelilat Decor — Retry a failed order email</title>
+<style>
+:root{--background:#f4f1eb;--surface:#fff;--ink:#29251f;--muted:#625b51;--accent:#315c4b;--border:#c9c1b5;--warning:#754313;--pass:#155e3f;--fail:#8c2f2f}
+*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:32px auto;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+h1{font-size:26px;margin-top:0}p,li{color:var(--muted)}strong{color:var(--ink)}.warning{color:var(--warning)}
+label{display:block;margin:14px 0}input,textarea{display:block;width:100%;padding:10px;margin-top:5px;border:1px solid var(--border);border-radius:4px;font:inherit}
+textarea{min-height:250px;resize:vertical;font:13px/1.5 ui-monospace,monospace}
+button{background:var(--accent);color:var(--surface);border:0;border-radius:4px;padding:10px 16px;font:inherit;cursor:pointer;margin:8px 8px 0 0}
+button.secondary{background:var(--muted)}button:disabled{opacity:.45;cursor:not-allowed}
+#result{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px 0;font-size:14px}.pass{color:var(--pass)}.fail{color:var(--fail)}
+</style>
+</head>
+<body><main>
+<h1>Retry one failed customer email</h1>
+<p>For the <strong>separate project only</strong>. Replace the Brevo key and redeploy <strong>place-order</strong> before using this page.</p>
+<p class="warning"><strong>No new order is created.</strong> The saved request ID makes the function return the original order without taking stock again or sending another Formspree email. Only the previously failed Brevo customer email is eligible to retry.</p>
+<ol>
+<li>Run <strong>retry-failed-order-email.sql</strong> in the separate project.</li>
+<li>Copy only the <strong>retry_body</strong> JSON and paste it below.</li>
+<li>If <strong>sign_in_required</strong> is true, enter that order customer's email and password. They stay in this open page only.</li>
+<li>Click once. Do not click again if the network answer is uncertain.</li>
+</ol>
+<label>Saved order retry JSON<textarea id="payload" spellcheck="false" autocomplete="off" placeholder="Paste the retry_body JSON here"></textarea></label>
+<label>Customer email (only when sign-in is required)<input id="email" type="email" autocomplete="off"></label>
+<label>Customer password (only when sign-in is required)<input id="password" type="password" autocomplete="off"></label>
+<button id="retry" type="button">Retry the existing order email</button>
+<button id="clear" class="secondary" type="button">Clear this page</button>
+<div id="result" role="status">Not run. Nothing has been sent.</div>
+</main>
+<script>
+(() => {
+  const destination = 'https://rwawtjrguggfivjcjoyp.supabase.co';
+  const publicKey = 'sb_publishable_WM88XWJYfEumbvc8-lg1UA_YSWzkYgl';
+  const el = id => document.getElementById(id);
+  let busy = false;
+
+  const text = value => typeof value === 'string' ? value : '';
+  function savedBody(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Paste the retry_body JSON first.');
+    const order = value.order;
+    if (!order || typeof order !== 'object' || !Array.isArray(value.items)) throw new Error('This is not a complete retry_body value.');
+    return {
+      request_id: text(value.request_id),
+      order: {
+        name: text(order.name), email: text(order.email), phone: text(order.phone),
+        address: text(order.address), city: text(order.city), state: text(order.state),
+        postalCode: text(order.postalCode), country: text(order.country), notes: text(order.notes)
+      },
+      items: value.items.map(item => ({ product_id: text(item?.product_id), quantity: Number(item?.quantity) }))
+        .sort((a, b) => a.product_id.localeCompare(b.product_id))
+    };
+  }
+  function show(ok, message) {
+    el('result').className = ok ? 'pass' : 'fail';
+    el('result').textContent = message;
+  }
+  async function call(path, body) {
+    const response = await fetch(`${destination}${path}`, {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(25000)
+    });
+    const data = await response.json().catch(() => null);
+    return { status: response.status, data };
+  }
+
+  el('retry').addEventListener('click', async () => {
+    if (busy) return;
+    let body;
+    try { body = savedBody(JSON.parse(el('payload').value)); }
+    catch (error) { show(false, error.message || 'The pasted JSON could not be read.'); return; }
+    const email = el('email').value.trim();
+    const password = el('password').value;
+    el('password').value = '';
+    busy = true; el('retry').disabled = true;
+    el('result').className = ''; el('result').textContent = 'Checking the saved order…';
+    try {
+      if (email || password) {
+        if (!email || !password) throw new Error('Enter both the customer email and password, or leave both empty for a guest order.');
+        if (email.toLowerCase() !== body.order.email.trim().toLowerCase()) throw new Error('The sign-in email must match the saved order email.');
+        const login = await call('/auth/v1/token?grant_type=password', { email, password });
+        if (login.status !== 200 || typeof login.data?.access_token !== 'string') throw new Error('Customer sign-in was rejected. Check the details; nothing was retried.');
+        body.account_token = login.data.access_token;
+      }
+      const result = await call('/functions/v1/place-order', body);
+      if (result.status === 200 && typeof result.data?.order_id === 'string') {
+        show(true, `Original order ${result.data.order_id} accepted again without new stock or Formspree email.\n\nBrevo has now been asked to retry the failed customer email. Check the customer inbox and Spam, then run the status query again. Expected order_emails status: sent.`);
+      } else if (result.status === 409) {
+        show(false, `The saved details did not match the original request. No new order or stock change was made. Stop and share this response, not the customer details:\nHTTP ${result.status}\n${text(result.data?.error)}`);
+      } else {
+        show(false, `The retry was not completed. Do not create another order.\nHTTP ${result.status}\n${text(result.data?.error) || 'No readable response.'}`);
+      }
+    } catch (error) {
+      show(false, `${error.message || 'The project could not be reached.'}\nIf the request may already have been sent, do not click again; check order_emails first.`);
+    } finally { busy = false; el('retry').disabled = false; }
+  });
+  el('clear').addEventListener('click', () => {
+    el('payload').value = ''; el('email').value = ''; el('password').value = '';
+    el('result').className = ''; el('result').textContent = 'Cleared. Nothing is saved in this browser.';
+  });
+})();
+</script>
+</body>
+</html>

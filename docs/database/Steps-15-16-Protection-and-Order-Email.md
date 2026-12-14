@@ -40,6 +40,10 @@ select count(*) as attempts_last_hour from public.order_attempts where created_a
 
 `status` should be `sent`. `failed` means Brevo refused it (usually the sender is not verified or the key is wrong); `uncertain` means Brevo did not answer in time.
 
+## Retry an email after a Brevo refusal
+
+After replacing the Brevo key and redeploying **place-order**, do not place another order. Run **retry-failed-order-email.sql**, copy its `retry_body` result into **retry-failed-order-email.html**, and follow that page. If `sign_in_required` is true, the page also needs that customer's sign-in. The saved request ID returns the original order without another stock deduction or Formspree email; only the failed Brevo customer email is eligible to retry, up to three attempts. A request conflict means stop and investigate rather than creating a replacement order.
+
 ## Good to know
 
 - Brevo sends from a Gmail address on Gmail's behalf, so some inboxes may show it in Spam or as "via brevosend.com". A sender address on your own domain fixes that later.
