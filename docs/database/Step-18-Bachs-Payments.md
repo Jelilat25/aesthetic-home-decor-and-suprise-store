@@ -133,3 +133,7 @@ The order is safe and no extra stock is taken. The message under Account now end
 Bachs' notification did not get accepted by `bachs-webhook`. Replace all the `bachs-webhook` code with the newest `bachs-webhook` file and deploy, then open the event in Bachs (Developer Portal → Webhooks → your endpoint) and choose **Resend**. Do not pay again.
 
 When Bachs is set so the customer bears the processing fee, Bachs adds that fee on top of the order total at its payment page. The shop accepts the payment only when the amount charged minus that fee equals the saved order total exactly.
+
+## If the order shows Paid but the customer got no "Payment confirmed" email
+
+Replace all the `bachs-webhook` code with the newest `bachs-webhook` file and deploy, then **Resend** the same successful event in Bachs. The order stays Paid, nothing is charged again, and the email is sent once only.

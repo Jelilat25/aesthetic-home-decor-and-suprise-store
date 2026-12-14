@@ -169,6 +169,13 @@ export function orderAmountMinor(data: { amount: string; currency: string; fee_b
  return charged - fee;
 }
 export interface WebhookResult { result: string; order?: PaymentOrder }
+/** The database returns the order's fields beside `result` in one flat object;
+ * this shapes it so a verified payment carries its order to the email step. */
+export function paymentEventResult(data: unknown): WebhookResult {
+ const row = (data ?? {}) as Record<string,unknown>;
+ const result = typeof row.result === "string" ? row.result : "unknown";
+ return typeof row.request_id === "string" ? { result, order: row as unknown as PaymentOrder } : { result };
+}
 export interface PaymentWebhookDependencies {
  secret(): string | undefined;
  record(args: Record<string,unknown>): Promise<WebhookResult>;

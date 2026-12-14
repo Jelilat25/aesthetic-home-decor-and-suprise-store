@@ -2,7 +2,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { externalStore } from "../_shared/externalStore.ts";
 import { externalOrderConfig } from "../_shared/externalOrderConfig.ts";
-import { createBachsWebhookHandler } from "../_shared/bachsPayment.ts";
+import { createBachsWebhookHandler,paymentEventResult } from "../_shared/bachsPayment.ts";
 import { brevoSender,createPaymentNotifier } from "../_shared/externalOrderEmail.ts";
 const {client}=externalStore();
 const notifyPayment=createPaymentNotifier({config:externalOrderConfig.orderEmail,contactMessage:externalOrderConfig.shipping.contactMessage,
@@ -22,7 +22,7 @@ Deno.serve(createBachsWebhookHandler({
  record:async args=>{
   const {data,error}=await client.rpc("record_shop_payment_event",args);
   if(error) throw new Error(error.message);
-  return data;
+  return paymentEventResult(data);
  },
  notify:order=>notifyPayment({request_id:order.request_id,order:order.customer,reserved:order}),
 },corsHeaders));

@@ -1,7 +1,7 @@
 import { beforeAll,describe,it,expect,vi } from "vitest";
 
 beforeAll(() => { Object.assign(window.AbortSignal,{timeout:()=>undefined}); });
-import { bachsBaseUrl,checkoutPayload,createBachsPaymentHandler,createBachsWebhookHandler,decimalAmount,minorAmount,orderAmountMinor,validCheckoutUrl,verifyBachsSignature,type PaymentOrder } from "../../docs/database/functions/_shared/bachsPayment";
+import { bachsBaseUrl,checkoutPayload,createBachsPaymentHandler,createBachsWebhookHandler,decimalAmount,minorAmount,orderAmountMinor,paymentEventResult,validCheckoutUrl,verifyBachsSignature,type PaymentOrder } from "../../docs/database/functions/_shared/bachsPayment";
 import { createPaymentNotifier,paymentConfirmedEmail } from "../../docs/database/functions/_shared/externalOrderEmail";
 import { externalOrderConfig } from "../../docs/database/functions/_shared/externalOrderConfig";
 import { safeBachsCheckoutUrl } from "@/lib/bachsPayment";
@@ -102,6 +102,15 @@ describe("signed Bachs payment notifications",()=>{
   expect(orderAmountMinor({amount:"75000.00",currency:"NGN",fee_bearer:"merchant",processing_fee:"1125.00",processing_fee_currency:"NGN"})).toBe(7500000);
   expect(orderAmountMinor({amount:"75000.00",currency:"NGN",fee_bearer:"customer",processing_fee:null,processing_fee_currency:null})).toBe(7500000);
   expect(orderAmountMinor({amount:"75000.00",currency:"NGN",fee_bearer:"customer",processing_fee:"5.00",processing_fee_currency:"USD"})).toBe(7500000);
+ });
+ it("sends the paid email from the database's flat reply, first time or on a resent event",async()=>{
+  for (const result of ["paid","duplicate"]) {
+   const {raw,header}=await signedRequest(event);const notify=vi.fn().mockResolvedValue(undefined);
+   const handle=createBachsWebhookHandler({secret:()=>"fictional-webhook-secret",record:async()=>paymentEventResult({...order,payment_status:"Paid",order_status:"Processing",result}),notify,nowSeconds:()=>1_800_000_000},{});
+   await handle(new Request("https://example.invalid",{method:"POST",body:raw,headers:{"X-Bachs-Signature-V2":header}}));
+   expect(notify).toHaveBeenCalledWith(expect.objectContaining({request_id:requestId,payment_status:"Paid"}));
+  }
+  expect(paymentEventResult({result:"unmatched"})).toEqual({result:"unmatched"});
  });
  it("rejects forged or stale events before any order write",async()=>{
   const {raw}=await signedRequest(event);const record=vi.fn();
