@@ -1,7 +1,7 @@
 # Current tasks
 
 - [x] Checkout misuse protection + customer order-received email prepared for the separate shop (Step 15 SQL, updated place-order bundle, wording in siteContent CUSTOMER EMAILS, sender abdullateefjelilat25@gmail.com via Brevo). 140 website tests and 17 local database tests pass incl. the editor bundle with real local SQL; email layout checked on phone/desktop. Not deployed or sent for real.
-- [ ] Owner: run 15-order-protection-and-emails.sql (four true values), save BREVO_API_KEY in the separate project's function secrets, replace place-order, place one test order to an inbox they can open, share the order_emails query result.
+- [x] Owner installed Step 15, saved BREVO_API_KEY, replaced place-order and reported the real order-received email arriving in the customer inbox (after replacing a rejected Brevo key and switching off Brevo's unknown-IP blocking; retried on the existing order). Owner-reported.
 - [ ] Next emails (after Bachs payments / admin status updates exist): payment confirmed, order shipped, order delivered, review request — reuse order_emails kinds.
 - [ ] Bachs payments (owner to confirm Bachs accepts physical goods, prepare sk_sandbox_ key and currency), then admin dashboard.
 
