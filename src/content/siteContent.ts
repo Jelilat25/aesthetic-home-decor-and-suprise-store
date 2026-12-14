@@ -130,6 +130,27 @@ export const contactContent = {
 };
 
 /* -----------------------------------------------------------------------------
+ *  CUSTOMER EMAILS — sent through your Brevo account after an order.
+ *  You can use {name}, {reference} and {brand} inside the wording.
+ *  After editing, the shop functions in your separate project must be
+ *  rebuilt and deployed again for the change to reach customers.
+ * --------------------------------------------------------------------------- */
+export const orderEmailContent = {
+  senderName: brand.name, // The "from" name customers see
+  senderEmail: "abdullateefjelilat25@gmail.com", // Must be a verified sender in Brevo
+  replyTo: "abdullateefjelilat25@gmail.com", // Where customer replies go
+  /* Sent once, right after an order is accepted. */
+  orderConfirmed: {
+    subject: "We received your order {reference}",
+    heading: "Thank you for your order, {name}",
+    intro: "We have received your order and are getting it ready. Here is a copy of what you ordered.",
+    paymentNote: "Payment status: Pending. We will contact you with payment details before your order is sent out.",
+    buttonText: "View your order",
+    footer: "You received this email because an order was placed at {brand} with this address. If this was not you, simply reply to this email.",
+  },
+};
+
+/* -----------------------------------------------------------------------------
  *  TOP MENU (header)
  * --------------------------------------------------------------------------- */
 export const headerContent = {

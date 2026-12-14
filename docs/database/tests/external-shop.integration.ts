@@ -19,6 +19,7 @@ const equal=(a:unknown,b:unknown)=>{if(a!==b)throw new Error(`Expected ${b}, got
 const userId="11111111-1111-4111-8111-111111111111";
 const validate=async(token:unknown)=>token==="fictional-a"?{id:userId,email:"a@example.invalid",inboxProven:true}:null;
 let emails=0;
+const customerEmails:string[]=[];
 let outcome="sent";
 const checkout=checkoutModule.createExternalShopCheckout({
  validateAccount:validate,fingerprint:checkoutModule.sha256,
@@ -26,6 +27,12 @@ const checkout=checkoutModule.createExternalShopCheckout({
  reserve:async(a:Record<string,unknown>)=>JSON.parse(await sql(`set role service_role;select reserve_tracked_order_request(${q(a.p_request_id)},${q(a.p_fingerprint)},${j(a.p_items)},${j(a.p_customer)},${j(a.p_shipping)},${q(a.p_tracking_hash)},${a.p_account_user_id?q(a.p_account_user_id)+"::uuid":"null"})`)),
  finish:async(id:string,status:string)=>{await sql(`set role service_role;select finish_order_request(${q(id)},${q(status)})`);},
  sendEmail:async()=>{emails++;return outcome;},
+ allowAttempt:async({requestId,email,source}:{requestId:string;email:string;source:string})=>sql(`set role service_role;select register_order_attempt(${q(requestId)},${q(await checkoutModule.sha256("local:"+source))},${q(email)})`),
+ notifyCustomer:checkoutModule.createCustomerNotifier({config:checkoutModule.externalOrderConfig.orderEmail,contactMessage:"Contact",
+  send:async(message:{to:{email:string}[];textContent:string})=>{customerEmails.push(message.to[0].email+"|"+(message.textContent.includes("Total: $246.00")?"total-ok":"total-wrong"));return {status:"sent",messageId:"local"};},
+  claim:async(id:string,kind:string)=>(await sql(`set role service_role;select claim_order_email(${q(id)},${q(kind)})`))==="t",
+  finish:async(id:string,kind:string,status:string,messageId?:string)=>{await sql(`set role service_role;select finish_order_email(${q(id)},${q(kind)},${q(status)},${messageId?q(messageId):"null"})`);},
+ }),
 },{"Access-Control-Allow-Origin":"*"});
 const rows=async(where:string)=>JSON.parse(await sql(`select coalesce(json_agg(t),'[]') from (select * from order_requests where ${where})t`));
 const mapped=async(where:string)=>(await rows(where)).map((r:unknown)=>historyModule.externalTrackingRow(r,"Contact shipping"));
@@ -57,4 +64,17 @@ Deno.test("real SQL and editor functions: guest/account isolation, retries and e
  equal((await checkout(order(c,"uncertain@example.invalid"))).status,202);equal(emails,4);
  equal(await sql("select stock from product_stock where product_id='orb-table-lamp'"),"1");
  equal((await checkout(order("55555555-5555-4555-8555-555555555555","soldout@example.invalid",undefined,"rattan-accent-chair"))).status,409);equal(emails,4);
+ // Customer emails: exactly one per accepted order, none for the repeat, failed, uncertain or sold-out attempts.
+ equal(customerEmails.join(","),"a@example.invalid|total-ok,b@example.invalid|total-ok");
+ equal(await sql("select string_agg(status,',') from order_emails"),"sent,sent");
+ equal(await sql("select count(*) from order_attempts"),"5");
+});
+Deno.test("order limit refuses further orders without stock or email work",async()=>{
+ await sql("update shop_order_limits set per_visitor_10_minutes=5");
+ const before=await sql("select coalesce(sum(stock),0) from product_stock");const sentBefore=emails;
+ const refused=await checkout(order("66666666-6666-4666-8666-666666666666","extra@example.invalid",undefined,"sculptural-vase"));
+ equal(refused.status,429);equal(emails,sentBefore);equal(await sql("select coalesce(sum(stock),0) from product_stock"),before);
+ equal(await sql("select count(*) from order_requests where request_id='66666666-6666-4666-8666-666666666666'"),"0");
+ // An unchanged retry of an already-counted order is still answered.
+ equal((await checkout(order("11111111-1111-4111-8111-111111111111","a@example.invalid","fictional-a"))).status,200);
 });

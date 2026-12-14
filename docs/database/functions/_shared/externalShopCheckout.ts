@@ -4,6 +4,14 @@ export interface ExternalAccount { id: string; email: string; inboxProven: boole
 export interface ExternalShopDependencies extends Omit<OrderDependencies,"authorize"> {
  validateAccount(token: unknown): Promise<ExternalAccount | null>;
  token(id: string): Promise<string>;
+ /** Order-rate gate. Returns "ok" or the limit that refused. Counted once per request ID. */
+ allowAttempt?(info: { requestId: string; email: string; source: string }): Promise<string>;
+}
+
+/** The visitor's network address as the platform reports it; hashed before storage. */
+export function clientSource(req: Request): string {
+ return (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
+  (req.headers.get("x-forwarded-for")??"").split(",")[0] || "unknown").trim().slice(0,100) || "unknown";
 }
 
 /** Trusted Step 7 pricing/reservation plus optional validated account ownership.
@@ -21,13 +29,21 @@ export function createExternalShopCheckout(deps: ExternalShopDependencies, cors:
    body=JSON.parse(text);
    if(!body || typeof body!=="object" || Array.isArray(body)) return reply("Check the request.",400);
   } catch { return reply("Send JSON.",400); }
+  const rawOrder=body.order as Record<string,unknown> | undefined;
+  const email=typeof rawOrder?.email==="string" ? rawOrder.email.trim().toLowerCase() : "";
+  const requestId=typeof body.request_id==="string" ? body.request_id : "";
+  // Misuse protection runs before any account, stock or email work.
+  if(deps.allowAttempt && email && email.length<=254 && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+   let verdict: string;
+   try { verdict=await deps.allowAttempt({requestId,email,source:clientSource(req)}); }
+   catch { return reply("Checkout is briefly unavailable. Please try again shortly.",503); }
+   if(verdict!=="ok") return reply("Too many orders were sent in a short time. Please wait a few minutes and try again.",429);
+  }
   let account: ExternalAccount | null=null;
   if(body.account_token) {
    try { account=await deps.validateAccount(body.account_token); } catch { return reply("Please sign in again.",401); }
    if(!account) return reply("Please sign in again, or sign out to order as a guest.",401);
   }
-  const rawOrder=body.order as Record<string,unknown> | undefined;
-  const email=typeof rawOrder?.email==="string" ? rawOrder.email.trim().toLowerCase() : "";
   if(account && account.email.trim().toLowerCase()!==email) account=null;
   let trackingToken="";
   const handler=createOrderHandler({...deps,authorize:async()=>true,

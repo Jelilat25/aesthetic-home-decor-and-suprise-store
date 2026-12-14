@@ -1,6 +1,21 @@
 // Generated preparation snapshot from site content, products and shipping; regenerate before cutover.
 export const externalOrderConfig = {
   "formspreeUrl": "https://formspree.io/f/mnpvjkpb",
+  "orderEmail": {
+    "senderName": "Jelilat Decor",
+    "senderEmail": "abdullateefjelilat25@gmail.com",
+    "replyTo": "abdullateefjelilat25@gmail.com",
+    "orderConfirmed": {
+      "subject": "We received your order {reference}",
+      "heading": "Thank you for your order, {name}",
+      "intro": "We have received your order and are getting it ready. Here is a copy of what you ordered.",
+      "paymentNote": "Payment status: Pending. We will contact you with payment details before your order is sent out.",
+      "buttonText": "View your order",
+      "footer": "You received this email because an order was placed at {brand} with this address. If this was not you, simply reply to this email."
+    },
+    "brandName": "Jelilat Decor",
+    "accountUrl": "https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store/account"
+  },
   "shipping": {
     "contactForAllShipping": false,
     "freeShippingOver": 500,

@@ -3,10 +3,11 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { products } from "../src/data/products";
 import { shippingSettings, statePrices } from "../src/data/shipping";
-import { contactContent } from "../src/content/siteContent";
+import { brand, contactContent, orderEmailContent } from "../src/content/siteContent";
 
 const folder = "docs/database/functions";
-const configuration = {formspreeUrl:contactContent.formspreeUrl,shipping:{...shippingSettings,statePrices,
+const configuration = {formspreeUrl:contactContent.formspreeUrl,
+  orderEmail:{...orderEmailContent,brandName:brand.name,accountUrl:`${brand.siteUrl.replace(/\/$/,"")}/account`},shipping:{...shippingSettings,statePrices,
   extras:Object.fromEntries(products.filter(p=>p.shippingExtra).map(p=>[p.id,p.shippingExtra]))}};
 writeFileSync(`${folder}/_shared/externalOrderConfig.ts`,
   `// Generated preparation snapshot from site content, products and shipping; regenerate before cutover.\nexport const externalOrderConfig = ${JSON.stringify(configuration,null,2)};\n`);

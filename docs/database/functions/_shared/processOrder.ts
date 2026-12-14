@@ -7,6 +7,7 @@ const customerSchema = z.object({
   postalCode: z.string().trim().max(40).default(""), country: z.string().trim().min(1).max(100),
   notes: z.string().trim().max(2000).default(""),
 });
+export type OrderCustomer = z.infer<typeof customerSchema>;
 const inputSchema = z.object({
   request_id: z.string().uuid(), order: customerSchema,
   items: z.array(z.object({ product_id: z.string().trim().min(1).max(64), quantity: z.number().int().min(1).max(999) })).min(1).max(50),
@@ -27,6 +28,8 @@ export interface OrderDependencies {
   sendEmail(body: Record<string, unknown>): Promise<"sent" | "failed" | "uncertain">;
   fingerprint(value: string): Promise<string>;
   shipping: ShippingConfig;
+  /** Optional customer email after the owner's order email is accepted. Must never fail the order. */
+  notifyCustomer?(info: { request_id: string; order: OrderCustomer; reserved: ReservedRequest }): Promise<void>;
 }
 
 /** Authenticated preparation/testing only; guest cutover is not enabled. */
@@ -71,8 +74,9 @@ export function createOrderHandler(deps: OrderDependencies, headers: Record<stri
       return reply({error:"The order could not be prepared. Retry with the same request ID."},503);
     }
     const response = {order_id:reserved.reference,request_id,payment_status:"Pending"};
+    const notify = async () => { try { await deps.notifyCustomer?.({request_id,order,reserved}); } catch { /* Never fails the order. */ } };
     if (!reserved.claimed) {
-      if (reserved.status === "sent") return reply(response);
+      if (reserved.status === "sent") { await notify(); return reply(response); }
       if (reserved.status === "failed") return reply({...response,error:"This request failed and its stock was restored."},502);
       return reply({...response,error:"This request is being checked. Do not submit a new request ID."},202);
     }
@@ -85,7 +89,7 @@ export function createOrderHandler(deps: OrderDependencies, headers: Record<stri
     } catch { outcome="uncertain"; }
     try { await deps.finish(request_id,outcome); }
     catch { return reply({...response,error:"The result needs checking. Do not submit a new request ID."},202); }
-    if (outcome === "sent") return reply(response);
+    if (outcome === "sent") { await notify(); return reply(response); }
     if (outcome === "failed") return reply({...response,error:"The email was rejected and your stock was restored."},502);
     return reply({...response,error:"Email delivery is uncertain. Do not submit a new request ID."},202);
   };

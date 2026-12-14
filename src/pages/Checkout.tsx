@@ -194,6 +194,10 @@ const Checkout = () => {
             title: "Some items are gone",
             description: "A few items sold out while you were filling this in. Please check your bag.",
           });
+        } else if (status === 429) {
+          // The shop limits how many orders one visitor can send in a short time.
+          setSendError(true);
+          toast({ title: "Please wait a little", description: "Too many orders were sent in a short time. Please wait a few minutes and try again." });
         } else {
           setSendError(true);
           toast({ title: "Order not sent", description: "Please check your connection and try again." });

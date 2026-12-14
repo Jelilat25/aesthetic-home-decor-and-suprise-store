@@ -21,7 +21,7 @@ class ExternalShopTrackingTests(unittest.TestCase):
         create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
         grant usage on schema auth to anon,authenticated,service_role;
         grant execute on function auth.uid() to anon,authenticated,service_role;""",database=self.db)
-        for name in ("01-foundation.sql","04-copy-catalogue-and-stock.sql","05-protected-stock-function.sql","07-order-request-processing.sql","11-shop-tracking.sql"):
+        for name in ("01-foundation.sql","04-copy-catalogue-and-stock.sql","05-protected-stock-function.sql","07-order-request-processing.sql","11-shop-tracking.sql","15-order-protection-and-emails.sql"):
             self.sql((ROOT/"docs/database"/name).read_text(),database=self.db)
 
     def tearDown(self):
@@ -86,13 +86,65 @@ class ExternalShopTrackingTests(unittest.TestCase):
         self.assertIn("Step 11 already exists",self.sql((ROOT/"docs/database/11-shop-tracking.sql").read_text(),database=self.db,fails=True))
         self.assertEqual(self.sql("select stock from product_stock where product_id='orb-table-lamp'",database=self.db),"3")
 
+    def attempt(self,n,source="a"*64,email="guest@example.invalid",role="service_role",fails=False):
+        return self.sql(f"select register_order_attempt('00000000-0000-4000-8000-{n:012d}','{source}','{email}')",database=self.db,role=role,fails=fails)
+
+    def test_visitor_limit_refuses_the_ninth_order_and_repeats_are_free(self):
+        for n in range(8): self.assertEqual(self.attempt(n,email=f"c{n}@example.invalid"),"ok")
+        self.assertEqual(self.attempt(8,email="c8@example.invalid"),"visitor")
+        self.assertEqual(self.attempt(3,email="c3@example.invalid"),"ok")
+        self.assertEqual(self.attempt(9,source="c"*64,email="c9@example.invalid"),"ok")
+        self.assertEqual(self.sql("select count(*) from order_attempts",database=self.db),"9")
+
+    def test_email_limit_refuses_the_sixth_order_from_any_visitor(self):
+        for n in range(5): self.assertEqual(self.attempt(n,source=f"{n:064x}"),"ok")
+        self.assertEqual(self.attempt(5,source="f"*64),"email")
+        self.assertEqual(self.attempt(6,source="f"*64,email=" Other@Example.invalid "),"ok")
+
+    def test_owner_can_change_limits_and_whole_shop_cap_applies(self):
+        self.sql("update shop_order_limits set whole_shop_hour=2",database=self.db)
+        self.assertEqual(self.attempt(1,source="1"*64,email="a@example.invalid"),"ok")
+        self.assertEqual(self.attempt(2,source="2"*64,email="b@example.invalid"),"ok")
+        self.assertEqual(self.attempt(3,source="3"*64,email="c@example.invalid"),"shop")
+
+    def test_old_attempts_stop_counting(self):
+        for n in range(8): self.attempt(n,email=f"c{n}@example.invalid")
+        self.sql("update order_attempts set created_at=now()-interval '11 minutes'",database=self.db)
+        self.assertEqual(self.attempt(20,email="later@example.invalid"),"ok")
+
+    def test_customer_email_is_claimed_once_and_retried_only_after_clear_rejection(self):
+        self.reserve()
+        claim=lambda: self.sql(f"select claim_order_email('{ID}','order_confirmed')",database=self.db,role="service_role")
+        finish=lambda status: self.sql(f"select finish_order_email('{ID}','order_confirmed','{status}','m1')",database=self.db,role="service_role")
+        self.assertEqual(claim(),"t"); self.assertEqual(claim(),"f")
+        finish("failed"); self.assertEqual(claim(),"t")
+        finish("failed"); self.assertEqual(claim(),"t")
+        finish("failed"); self.assertEqual(claim(),"f")
+        self.sql("update order_emails set status='sending',attempts=1",database=self.db)
+        finish("uncertain"); self.assertEqual(claim(),"f")
+        self.sql("update order_emails set status='sending'",database=self.db)
+        finish("sent"); self.assertEqual(claim(),"f")
+        self.assertEqual(self.sql("select status,provider_message_id from order_emails",database=self.db),"sent|m1")
+
+    def test_browser_roles_cannot_touch_limits_or_email_log(self):
+        self.reserve()
+        for role in ("anon","authenticated"):
+            for table in ("order_attempts","order_emails","shop_order_limits"):
+                self.assertIn("permission denied",self.sql(f"select * from {table}",database=self.db,role=role,fails=True))
+            self.assertIn("permission denied",self.attempt(1,role=role,fails=True))
+            self.assertIn("permission denied",self.sql(f"select claim_order_email('{ID}','order_confirmed')",database=self.db,role=role,fails=True))
+            self.assertIn("permission denied",self.sql(f"select finish_order_email('{ID}','order_confirmed','sent')",database=self.db,role=role,fails=True))
+
+    def test_step_15_reinstall_refuses(self):
+        self.assertIn("Step 15 already exists",self.sql((ROOT/"docs/database/15-order-protection-and-emails.sql").read_text(),database=self.db,fails=True))
+
     def test_complete_editor_bundles_with_real_local_database(self):
         subprocess.run(["bun","scripts/prepare-external-shop.ts"],cwd=ROOT,check=True,capture_output=True,text=True)
         environment=os.environ.copy()
         environment.update(TEST_SOCKET=str(self.folder),TEST_PORT=self.sql("show port",database=self.db),SUPABASE_URL="http://127.0.0.1:1",SUPABASE_SERVICE_ROLE_KEY="fictional-local-key")
-        environment.pop("SHOP_ORDERS_ENABLED",None)
+        environment.pop("SHOP_ORDERS_ENABLED",None); environment.pop("BREVO_API_KEY",None)
         result=subprocess.run(["deno","test","--no-check","--allow-run=psql",
-          "--allow-read=/tmp/external-shop","--allow-env=TEST_SOCKET,TEST_PORT,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SHOP_ORDERS_ENABLED",
+          "--allow-read=/tmp/external-shop","--allow-env=TEST_SOCKET,TEST_PORT,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SHOP_ORDERS_ENABLED,BREVO_API_KEY",
           str(ROOT/"docs/database/tests/external-shop.integration.ts")],env=environment,capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
