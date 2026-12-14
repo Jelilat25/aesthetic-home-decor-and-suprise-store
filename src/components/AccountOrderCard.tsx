@@ -10,7 +10,7 @@ export function AccountOrderCard({ order }: { order: AccountOrder }) {
     <div className="bg-muted/40 p-5 md:px-7 flex flex-wrap justify-between gap-4 border-b border-border">
       <div className="min-w-0"><p className="text-xs text-muted-foreground mb-1">{copy.orderDateLabel} {new Date(order.createdAt).toLocaleDateString()}</p>
         <h3 className="font-serif text-xl break-all">{order.reference}</h3></div>
-      <div className="flex flex-col items-start sm:items-end gap-1"><span className="text-xs text-muted-foreground">{copy.totalLabel}</span><span className="font-medium">{order.totalText || money(minorToUnits(order.totalMinor))}</span></div>
+      <div className="flex flex-col items-start sm:items-end gap-1"><span className="text-xs text-muted-foreground">{copy.totalLabel}</span><span className="font-medium">{order.totalText || money(minorToUnits(order.totalMinor), order.currency)}</span></div>
     </div>
     <div className="p-5 md:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -28,7 +28,7 @@ export function AccountOrderCard({ order }: { order: AccountOrder }) {
       <div className="grid md:grid-cols-2 gap-6 md:gap-10 border-t border-border pt-6">
         <section><h4 className="font-serif text-xl mb-4 flex gap-2 items-center"><Package className="h-4 w-4 text-primary" />{copy.orderDetailsTitle}</h4>
           {order.itemsText && <p className="whitespace-pre-line text-sm leading-relaxed mb-4">{order.itemsText}</p>}
-          {order.items.length > 0 && <ul className="space-y-2 text-sm mb-4">{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.name} — {money(minorToUnits(item.lineTotalMinor))}</li>)}</ul>}
+          {order.items.length > 0 && <ul className="space-y-2 text-sm mb-4">{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.name} — {money(minorToUnits(item.lineTotalMinor), order.currency)}</li>)}</ul>}
           <dl className="text-sm flex flex-wrap gap-2"><dt className="text-muted-foreground">{copy.paymentLine}</dt><dd>{order.paymentStatus}</dd></dl>
         </section>
         <section className="border-t md:border-t-0 md:border-l border-border pt-6 md:pt-0 md:pl-8"><h4 className="font-serif text-xl mb-4 flex gap-2 items-center"><MapPin className="h-4 w-4 text-primary" />{copy.shippingTitle}</h4>

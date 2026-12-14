@@ -1,3 +1,4 @@
+import { shopCurrency } from "@/content/siteContent";
 /* SHOP RULES — stock and sale prices (you normally don't edit this file).
  *  - How many of each product you have: the live count in the `product_stock`
  *    table in your backend, which changes by itself when an order is confirmed.
@@ -53,5 +54,8 @@ export const bagSubtotal = (
     }, 0),
   ) / 100;
 
-export const money = (n: number) =>
-  `$${n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+/** Signs for the currencies an order may be recorded in. */
+export const currencySigns: Record<string, string> = { USD: "$", NGN: "₦" };
+/** Shows an amount in the shop's currency, or in the currency a past order was recorded in. */
+export const money = (n: number, currency: string = shopCurrency) =>
+  `${currencySigns[currency] ?? `${currency} `}${n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;

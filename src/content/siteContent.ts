@@ -23,6 +23,12 @@
 /* -----------------------------------------------------------------------------
  *  BRAND — your store name and contact details (used in many places)
  * --------------------------------------------------------------------------- */
+/* SHOP CURRENCY — the currency every price and shipping fee is written in.
+ * Use "NGN" for naira or "USD" for dollars. Changing this does NOT convert the
+ * numbers: prices (src/data/products.ts), shipping fees (src/data/shipping.ts)
+ * and your shop database must be changed to the same currency together. */
+export const shopCurrency: string = "USD";
+
 export const brand = {
   name: "Jelilat Decor", // Logo text in the top bar and footer
 

@@ -1,3 +1,4 @@
+import { shopCurrency } from "@/content/siteContent";
 // Read the shop's actual Cloud requests through its locked tracking function.
 // Guest access is per order and never an authentication session or email lookup.
 import { accountClient } from "@/lib/accountBackend";
@@ -26,10 +27,11 @@ export interface ShopTrackingRow {
   request_status: string; created_at: string; snapshot: Record<string,string>;
 }
 export function mapTrackedOrder(row: ShopTrackingRow): AccountOrder {
-  const amount = /^\$([\d,]+(?:\.\d+)?)/.exec(row.snapshot.total ?? "");
+  const total = row.snapshot.total ?? "";
+  const amount = /^\D*([\d,]+(?:\.\d+)?)/.exec(total);
   return {
     id: row.id, reference: row.reference, orderStatus: row.order_status,
-    paymentStatus: row.payment_status, currency: "USD",
+    paymentStatus: row.payment_status, currency: total.startsWith("₦") ? "NGN" : total.startsWith("$") ? "USD" : shopCurrency,
     totalMinor: amount ? Math.round(Number(amount[1].replace(/,/g,"")) * 100) : 0,
     totalText: row.snapshot.total || "", itemsText: row.snapshot.items || "",
     requestStatus: row.request_status, createdAt: row.created_at, items: [],

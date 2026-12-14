@@ -19,7 +19,6 @@ export interface NotifierDependencies {
 
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c =>
  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-const emailMoney = (minor: number) => `$${(minor / 100).toFixed(2)}`;
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 
 /** Builds the customer's order-received email from trusted, saved order values only. */
@@ -27,6 +26,8 @@ export function orderConfirmedEmail(config: OrderEmailConfig, contactMessage: st
  const words = config.orderConfirmed;
  const values = { name: order.name, reference: reserved.reference, brand: config.brandName };
  const safe = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, escapeHtml(v)]));
+ const sign = ({ USD: "$", NGN: "₦" } as Record<string, string>)[reserved.currency] ?? `${reserved.currency} `;
+ const emailMoney = (minor: number) => `${sign}${(minor / 100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
  const shipping = reserved.contact_for_shipping ? contactMessage : emailMoney(reserved.shipping_minor);
  const total = emailMoney(reserved.total_minor) + (reserved.contact_for_shipping ? " + shipping (to be confirmed)" : "");
  const address = [order.address, [order.city, order.state, order.postalCode].filter(Boolean).join(", "), order.country].filter(Boolean);

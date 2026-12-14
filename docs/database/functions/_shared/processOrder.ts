@@ -37,7 +37,6 @@ export function createOrderHandler(deps: OrderDependencies, headers: Record<stri
   const reply = (body: unknown, status=200) => new Response(JSON.stringify(body), {
     status, headers: { ...headers, "Content-Type": "application/json" },
   });
-  const money = (minor: number) => `$${(minor/100).toFixed(2)}`;
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") return new Response("ok", { headers });
     if (req.method !== "POST") return reply({error:"Use POST."},405);
@@ -82,6 +81,8 @@ export function createOrderHandler(deps: OrderDependencies, headers: Record<stri
     }
     let outcome: "sent" | "failed" | "uncertain";
     try {
+      const sign = ({USD:"$",NGN:"₦"} as Record<string,string>)[reserved.currency] ?? `${reserved.currency} `;
+      const money = (minor: number) => `${sign}${(minor/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
       outcome = await deps.sendEmail({ _subject:`New order ${reserved.reference}`, orderId:reserved.reference,
         ...order, items:reserved.items.map(i=>`${i.name} × ${i.quantity} @ ${money(i.unit_price_minor)} = ${money(i.line_total_minor)}`).join("\n"),
         subtotal:money(reserved.subtotal_minor), shipping:reserved.contact_for_shipping ? config.contactMessage : money(reserved.shipping_minor),
