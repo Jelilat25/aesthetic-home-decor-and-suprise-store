@@ -2,11 +2,12 @@
 
 - [x] One price: on the separate shop the website reads price and sale percent from public.products (same-currency rows only) and redraws pages; products.ts price is a backup. 147 tests pass; read confirmed against the separate project's public catalogue, live page behaviour not exercised (preview stays on Cloud).
 - [x] Shop switched to naira at 1 USD = 1,450 NGN, rounded to nearest 500: products, shipping fees, free-shipping threshold, table extra, shopCurrency NGN; Step 17 SQL (products to NGN, order_requests allows NGN, reserve uses the products' currency) and regenerated bundles. 144 website tests and 21 local database tests pass; naira shown on phone/desktop in preview.
-- [ ] Owner: run 17-naira-prices.sql (16 / 0 / true / true), replace place-order and shop-order-history with the -naira files, then place one order and compare the naira total on checkout, Formspree, Brevo email and Account. Live site shows naira as soon as it redeploys, so do these together.
+- [x] Owner confirmed the naira setup and order checks on 2026-12-14 before requesting payment integration.
 - [x] Checkout misuse protection + customer order-received email prepared for the separate shop (Step 15 SQL, updated place-order bundle, wording in siteContent CUSTOMER EMAILS, sender abdullateefjelilat25@gmail.com via Brevo). 140 website tests and 17 local database tests pass incl. the editor bundle with real local SQL; email layout checked on phone/desktop. Not deployed or sent for real.
 - [x] Owner installed Step 15, saved BREVO_API_KEY, replaced place-order and reported the real order-received email arriving in the customer inbox (after replacing a rejected Brevo key and switching off Brevo's unknown-IP blocking; retried on the existing order). Owner-reported.
-- [ ] Next emails (after Bachs payments / admin status updates exist): payment confirmed, order shipped, order delivered, review request — reuse order_emails kinds.
-- [ ] Bachs payments (owner to confirm Bachs accepts physical goods, prepare sk_sandbox_ key and currency), then admin dashboard.
+- [ ] Next emails after admin status updates exist: order shipped, order delivered, review request — reuse order_emails kinds. Payment-confirmed email is built with Step 18.
+- [x] Build Bachs sandbox payments: hosted naira checkout using saved totals, signed V2 webhook verification, exact reference/amount/currency checks, Paid/Processing updates, one payment-confirmed email and Account pay-now/retry. 161 website tests, nine local payment SQL tests, four Deno bundle checks and fictional browser checkout-to-Paid flow pass; no real charge/order/deployment.
+- [ ] Owner: follow Step-18-Bachs-Payments.md — run 18-bachs-payments.sql (four true), save BACHS_API_KEY privately, deploy create-payment/bachs-webhook/place-order, connect sandbox webhooks and save BACHS_WEBHOOK_SECRET, publish, then run one labelled sandbox payment. Admin dashboard follows.
 
 - [x] Prioritize operating the separate shop before payments, new customer emails or the broad admin dashboard; reran 112 passing regression tests, checked the product page on phone/desktop with live stock HTTP 200 and no page errors, and made read-only destination probes. See docs/Shop-Operation-Readiness.md. No orders, emails, stock changes or connection switch.
 - [x] Prepare separate-shop guest checkout/private tracking: Step 11 extends Step 7 atomically without stock changes; generated standalone place-order and shop-order-history editor files reuse trusted pricing, normalized-email ownership, per-order capabilities and inbox-proven claims. Checkout defaults paused. 122 website tests and ten local database tests pass, including editor bundles; phone/desktop new-handler checkout-to-account flows pass with local SQL and fictional auth/email. No live deployment or connection change.
@@ -68,7 +69,6 @@
 - [x] Wishlist page, stock limits, "Not available" for sold-out items, sale discounts
 - [x] Automatic stock drop after an order — stock is kept online, the order function takes it out, puts it back if the email fails, and refuses orders for items that sold out
 - [ ] Owner to check the test order email in Formspree (order JD-261211-SC6VL2) and delete it
-- [ ] Real payments (card/transfer) so an order is confirmed by payment, not by the form alone
 - [x] Shipping by Nigerian state, heavy-item extra, "we will contact you" switch, order numbers + Formspree order details
 
 - [x] Step 13 separate shop acceptance: all 12 checks passed (owner PDF, 2026-12-12)

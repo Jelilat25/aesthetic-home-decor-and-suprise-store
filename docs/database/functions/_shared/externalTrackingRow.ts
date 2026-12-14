@@ -1,5 +1,5 @@
 import type { ReservedRequest } from "./processOrder.ts";
-export interface ExternalRequestRow extends ReservedRequest {
+export interface ExternalRequestRow extends Omit<ReservedRequest,"claimed"> {
  request_id: string; order_status: string; payment_status: string;
  created_at: string; customer: Record<string,string>;
 }

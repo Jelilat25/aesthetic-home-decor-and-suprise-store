@@ -9,12 +9,23 @@ export const externalOrderConfig = {
       "subject": "We received your order {reference}",
       "heading": "Thank you for your order, {name}",
       "intro": "We have received your order and are getting it ready. Here is a copy of what you ordered.",
-      "paymentNote": "Payment status: Pending. We will contact you with payment details before your order is sent out.",
+      "paymentNote": "Payment status: Pending. Complete payment through our secure Bachs page; we will email you once it is confirmed.",
       "buttonText": "View your order",
       "footer": "You received this email because an order was placed at {brand} with this address. If this was not you, simply reply to this email."
     },
+    "paymentConfirmed": {
+      "subject": "Payment confirmed for {reference}",
+      "heading": "Thank you, {name} — your payment is confirmed",
+      "intro": "Bachs has confirmed your payment to {brand}. Your order is now being prepared.",
+      "buttonText": "View your order",
+      "footer": "Keep {reference} for your records. You received this email because you paid for an order at {brand}."
+    },
     "brandName": "Jelilat Decor",
     "accountUrl": "https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store/account"
+  },
+  "payment": {
+    "successUrl": "https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store/account?payment=returned",
+    "cancelUrl": "https://jelilat25.github.io/aesthetic-home-decor-and-suprise-store/account?payment=cancelled"
   },
   "shipping": {
     "contactForAllShipping": false,

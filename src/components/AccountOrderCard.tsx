@@ -1,9 +1,10 @@
-import { Check, MapPin, Package, Truck } from "lucide-react";
+import { Check, CreditCard, MapPin, Package, Truck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { accountContent as copy } from "@/content/siteContent";
 import { type AccountOrder, minorToUnits } from "@/lib/accountSession";
 import { money } from "@/lib/shop";
 
-export function AccountOrderCard({ order }: { order: AccountOrder }) {
+export function AccountOrderCard({ order, onPay, paymentBusy = false }: { order: AccountOrder; onPay?: (order: AccountOrder) => void; paymentBusy?: boolean }) {
   const progress = copy.statusSteps.indexOf(order.orderStatus);
   const shipping = order.shipping;
   return <li className="border border-border rounded-sm overflow-hidden">
@@ -30,6 +31,10 @@ export function AccountOrderCard({ order }: { order: AccountOrder }) {
           {order.itemsText && <p className="whitespace-pre-line text-sm leading-relaxed mb-4">{order.itemsText}</p>}
           {order.items.length > 0 && <ul className="space-y-2 text-sm mb-4">{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.name} — {money(minorToUnits(item.lineTotalMinor), order.currency)}</li>)}</ul>}
           <dl className="text-sm flex flex-wrap gap-2"><dt className="text-muted-foreground">{copy.paymentLine}</dt><dd>{order.paymentStatus}</dd></dl>
+          {order.paymentStatus === "Failed" && <p className="mt-3 text-sm text-muted-foreground">{copy.paymentFailed}</p>}
+          {onPay && ["Pending","Failed"].includes(order.paymentStatus) && order.requestStatus === "sent" && !order.totalText?.includes("+ shipping") && <Button onClick={() => onPay(order)} disabled={paymentBusy} className="mt-5 gap-2 rounded-none text-xs tracking-[0.12em] uppercase">
+            <CreditCard className="h-4 w-4" />{paymentBusy ? copy.openingPayment : copy.payNow}
+          </Button>}
         </section>
         <section className="border-t md:border-t-0 md:border-l border-border pt-6 md:pt-0 md:pl-8"><h4 className="font-serif text-xl mb-4 flex gap-2 items-center"><MapPin className="h-4 w-4 text-primary" />{copy.shippingTitle}</h4>
           {shipping?.address ? <address className="not-italic text-sm leading-relaxed break-words">

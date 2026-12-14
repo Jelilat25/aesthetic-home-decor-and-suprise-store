@@ -24,9 +24,10 @@
  *  BRAND — your store name and contact details (used in many places)
  * --------------------------------------------------------------------------- */
 /* SHOP CURRENCY — the currency every price and shipping fee is written in.
- * Use "NGN" for naira or "USD" for dollars. Changing this does NOT convert the
- * numbers: prices (src/data/products.ts), shipping fees (src/data/shipping.ts)
- * and your shop database must be changed to the same currency together. */
+ * Use "NGN" for naira or "USD" for dollars. Changing this does NOT convert
+ * numbers. Product prices have one home: public.products in the shop database.
+ * The products file is only a loading/offline backup. Convert shipping fees in
+ * src/data/shipping.ts and regenerate the separate functions together. */
 export const shopCurrency: string = "NGN";
 
 export const brand = {
@@ -150,9 +151,17 @@ export const orderEmailContent = {
     subject: "We received your order {reference}",
     heading: "Thank you for your order, {name}",
     intro: "We have received your order and are getting it ready. Here is a copy of what you ordered.",
-    paymentNote: "Payment status: Pending. We will contact you with payment details before your order is sent out.",
+    paymentNote: "Payment status: Pending. Complete payment through our secure Bachs page; we will email you once it is confirmed.",
     buttonText: "View your order",
     footer: "You received this email because an order was placed at {brand} with this address. If this was not you, simply reply to this email.",
+  },
+  /* Sent once, only after Bachs securely confirms the payment. */
+  paymentConfirmed: {
+    subject: "Payment confirmed for {reference}",
+    heading: "Thank you, {name} — your payment is confirmed",
+    intro: "Bachs has confirmed your payment to {brand}. Your order is now being prepared.",
+    buttonText: "View your order",
+    footer: "Keep {reference} for your records. You received this email because you paid for an order at {brand}.",
   },
 };
 
@@ -224,6 +233,14 @@ export const accountContent = {
   ordersError: "We couldn't load your orders. Please try again.",
   retryButton: "Try again",
   orderAccepted: "Your order request has been received. We'll contact you to arrange payment and delivery.",
+  onlineOrderAccepted: "Your order has been received. Use Pay now below whenever you are ready to complete secure payment.",
+  paymentPageError: "Your order is safe, but the payment page could not open. Use Pay now below to try again.",
+  paymentReturned: "Bachs is confirming your payment. This page will refresh automatically; only a confirmed payment is marked Paid.",
+  paymentConfirmed: "Payment confirmed. Your order is now being prepared.",
+  paymentCancelled: "Your payment was not completed. Your order is safe; use Pay now when you are ready.",
+  paymentFailed: "The last payment did not succeed. You can try again with another payment method.",
+  payNow: "Pay now",
+  openingPayment: "Opening secure payment…",
   orderUnderReview: "Your order request is being checked. Please don't submit it again; we'll contact you shortly.",
   guestAccess: "Your latest order",
   guestEmailLine: "Order email",

@@ -3,8 +3,8 @@
 -- rounded to the nearest 500 naira. Amounts are stored in kobo (naira x 100).
 -- Does NOT change stock, accounts, sale percentages or any past order: orders
 -- already placed stay recorded in dollars.
--- To change a price later, edit price_minor for that product (naira x 100)
--- AND the same product's price in the website's products file.
+-- One price: edit only price_minor for that product (naira x 100).
+-- The website reads it; products.ts is only a fallback while loading/offline.
 begin;
 do $$ begin
  if to_regclass('public.order_requests') is null then raise exception 'Complete Step 7 first.'; end if;

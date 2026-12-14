@@ -2,8 +2,8 @@
  * own orders. Words live in src/content/siteContent.ts (accountContent).
  * Authentication stays on the account service; Cloud purchases are tracked
  * through a server-validated account or private per-order access. */
-import { useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { LogOut, MailCheck, Package, UserRound, Truck, CheckCircle2, RotateCw } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -21,17 +21,48 @@ import { accountContent } from "@/content/siteContent";
 import { requestPasswordReset } from "@/lib/accountRecovery";
 import { AccountOrderCard } from "@/components/AccountOrderCard";
 import { forgetOrderAccess } from "@/lib/shopTracking";
+import { shopBackend } from "@/lib/shopBackend";
+import { createBachsPayment } from "@/lib/bachsPayment";
+import type { AccountOrder } from "@/lib/accountSession";
 
 const Account = () => {
   const { ready, signedIn, hasOrderAccess, email, profile, orders, loadError, refresh } = useAccount();
   const location = useLocation();
-  const confirmation = location.state as {orderConfirmed?: boolean; needsReview?: boolean} | null;
+  const [searchParams] = useSearchParams();
+  const paymentResult = searchParams.get("payment");
+  const confirmation = location.state as {orderConfirmed?: boolean; needsReview?: boolean; paymentError?: boolean} | null;
   const [mode, setMode] = useState<"signin" | "signup" | "email" | "forgot">("signin");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState("");
+  const [paymentNotice, setPaymentNotice] = useState("");
+
+  const pay = async (order: AccountOrder) => {
+    setPaymentBusy(order.id);
+    setPaymentNotice("");
+    try {
+      const payment = await createBachsPayment(order.id);
+      if (payment.paid) await refresh();
+      else window.location.assign(payment.checkoutUrl);
+    } catch { setPaymentNotice(accountContent.paymentPageError); }
+    finally { setPaymentBusy(""); }
+  };
+
+  // A browser return is never proof of payment. Refresh until the signed
+  // Bachs webhook has had a few moments to update the saved order.
+  useEffect(() => {
+    if (paymentResult !== "returned") return;
+    let reads = 0;
+    const timer = window.setInterval(() => {
+      reads += 1;
+      void refresh();
+      if (reads >= 5) window.clearInterval(timer);
+    },2000);
+    return () => window.clearInterval(timer);
+  },[paymentResult,refresh]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -120,7 +151,10 @@ const Account = () => {
           <h1 className="font-serif text-4xl md:text-5xl mb-2">{accountContent.title}</h1>
           <p className="text-muted-foreground mb-10 max-w-xl">{accountContent.intro}</p>
           {confirmation?.orderConfirmed && <p role="status" className="mb-6 border-l-2 border-primary pl-4 text-sm">
-            {confirmation.needsReview ? accountContent.orderUnderReview : accountContent.orderAccepted}
+            {confirmation.needsReview ? accountContent.orderUnderReview : confirmation.paymentError ? accountContent.paymentPageError : shopBackend === "separate" ? accountContent.onlineOrderAccepted : accountContent.orderAccepted}
+          </p>}
+          {(paymentResult || paymentNotice) && <p role="status" className="mb-6 border-l-2 border-primary pl-4 text-sm">
+            {paymentNotice || (paymentResult === "returned" ? orders.length > 0 && orders.every(order => order.paymentStatus === "Paid") ? accountContent.paymentConfirmed : accountContent.paymentReturned : accountContent.paymentCancelled)}
           </p>}
 
           {!ready ? (
@@ -317,7 +351,7 @@ const Account = () => {
                   </div>
                 ) : (
                   <ul className="space-y-4">
-                    {orders.map(order => <AccountOrderCard key={order.id} order={order} />)}
+                     {orders.map(order => <AccountOrderCard key={order.id} order={order} onPay={shopBackend === "separate" ? pay : undefined} paymentBusy={paymentBusy === order.id} />)}
                   </ul>
                 )}
               </div>

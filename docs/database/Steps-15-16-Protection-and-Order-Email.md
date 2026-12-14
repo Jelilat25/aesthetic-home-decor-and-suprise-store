@@ -48,4 +48,4 @@ After replacing the Brevo key and redeploying **place-order**, do not place anot
 
 - Brevo sends from a Gmail address on Gmail's behalf, so some inboxes may show it in Spam or as "via brevosend.com". A sender address on your own domain fixes that later.
 - The email wording lives in `src/content/siteContent.ts` under **CUSTOMER EMAILS**. After changing it, the place-order file must be rebuilt and deployed again.
-- Payment-confirmed, shipped, delivered and review-request emails use the same log and come in later steps.
+- The payment-confirmed email is added by Step 18. Shipped, delivered and review-request emails use the same log and come with the later admin steps.

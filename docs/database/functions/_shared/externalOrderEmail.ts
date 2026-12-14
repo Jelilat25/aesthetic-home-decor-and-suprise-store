@@ -3,6 +3,7 @@ import type { OrderCustomer, ReservedRequest } from "./processOrder.ts";
 export interface OrderEmailConfig {
  senderName: string; senderEmail: string; replyTo: string; brandName: string; accountUrl: string;
  orderConfirmed: { subject: string; heading: string; intro: string; paymentNote: string; buttonText: string; footer: string };
+ paymentConfirmed: { subject: string; heading: string; intro: string; buttonText: string; footer: string };
 }
 export interface EmailMessage {
  sender: { name: string; email: string }; replyTo: { email: string }; to: { email: string; name: string }[];
@@ -62,19 +63,42 @@ ${sum("Subtotal", emailMoney(reserved.subtotal_minor))}${sum("Shipping", shippin
   htmlContent, textContent, tags: ["order_confirmed"] };
 }
 
-/** Sends the order-received email at most once per order. It never throws:
- * a customer email problem must not fail or repeat an accepted order. */
-export function createCustomerNotifier(deps: NotifierDependencies) {
- return async (info: { request_id: string; order: OrderCustomer; reserved: ReservedRequest }): Promise<void> => {
+/** Builds the payment-confirmed email only from the verified, saved order. */
+export function paymentConfirmedEmail(config: OrderEmailConfig, order: OrderCustomer, reserved: ReservedRequest): EmailMessage {
+ const words = config.paymentConfirmed;
+ const values = { name: order.name, reference: reserved.reference, brand: config.brandName };
+ const safe = Object.fromEntries(Object.entries(values).map(([k,v]) => [k,escapeHtml(v)]));
+ const sign = ({USD:"$",NGN:"₦"} as Record<string,string>)[reserved.currency] ?? `${reserved.currency} `;
+ const emailMoney = (minor: number) => `${sign}${(minor/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+ const items = reserved.items.map(item => `${escapeHtml(item.name)} × ${item.quantity}`).join("<br>");
+ const htmlContent = `<!doctype html><html><body style="margin:0;background:#f6f1ea;font-family:Georgia,'Times New Roman',serif;color:#2b2622;"><div style="max-width:560px;margin:0 auto;padding:32px 20px;"><p style="font-size:13px;letter-spacing:3px;text-transform:uppercase;">${escapeHtml(config.brandName)}</p><div style="background:#ffffff;padding:28px 24px;border:1px solid #e8e0d5;"><h1 style="font-size:24px;font-weight:normal;">${fill(escapeHtml(words.heading),safe)}</h1><p style="font-size:15px;line-height:1.6;">${fill(escapeHtml(words.intro),safe)}</p><p style="font-size:13px;color:#7a6f63;">Order reference</p><p style="word-break:break-all;">${escapeHtml(reserved.reference)}</p><p style="font-size:14px;line-height:1.7;border-top:1px solid #e8e0d5;border-bottom:1px solid #e8e0d5;padding:16px 0;">${items}</p><p style="font-size:18px;"><strong>Paid: ${emailMoney(reserved.total_minor)}</strong></p><a href="${escapeHtml(config.accountUrl)}" style="display:inline-block;background:#2b2622;color:#ffffff;text-decoration:none;padding:12px 22px;font-size:14px;">${escapeHtml(words.buttonText)}</a></div><p style="font-size:12px;line-height:1.6;color:#7a6f63;">${fill(escapeHtml(words.footer),safe)}</p></div></body></html>`;
+ const textContent = [fill(words.heading,values),"",fill(words.intro,values),"",`Order reference: ${reserved.reference}`,
+  ...reserved.items.map(item => `${item.name} × ${item.quantity}`),`Paid: ${emailMoney(reserved.total_minor)}`,"",
+  `${words.buttonText}: ${config.accountUrl}`,"",fill(words.footer,values)].join("\n");
+ return { sender:{name:config.senderName,email:config.senderEmail},replyTo:{email:config.replyTo},
+  to:[{email:order.email.trim().toLowerCase(),name:order.name}],subject:fill(words.subject,values).replace(/[\r\n]+/g," "),
+  htmlContent,textContent,tags:["payment_confirmed"] };
+}
+
+function sendOnce(deps: NotifierDependencies, kind: "order_confirmed" | "payment_confirmed", info: { request_id: string; order: OrderCustomer; reserved: ReservedRequest }, build: () => EmailMessage) {
+ return async (): Promise<void> => {
   try {
-   if (!deps.send) return;
-   if (!await deps.claim(info.request_id, "order_confirmed")) return;
+   if (!deps.send || !await deps.claim(info.request_id,kind)) return;
    let outcome: EmailOutcome;
-   try { outcome = await deps.send(orderConfirmedEmail(deps.config, deps.contactMessage, info.order, info.reserved)); }
-   catch { outcome = { status: "uncertain" }; }
-   await deps.finish(info.request_id, "order_confirmed", outcome.status, outcome.messageId);
-  } catch { /* Left for the owner to review in the email log. */ }
+   try { outcome = await deps.send(build()); } catch { outcome = { status: "uncertain" }; }
+   await deps.finish(info.request_id,kind,outcome.status,outcome.messageId);
+  } catch { /* Left for the owner to review; never changes the order/payment. */ }
  };
+}
+
+/** Sends each customer notification at most once per order and kind. */
+export function createCustomerNotifier(deps: NotifierDependencies) {
+ return async (info: { request_id: string; order: OrderCustomer; reserved: ReservedRequest }): Promise<void> =>
+  sendOnce(deps,"order_confirmed",info,() => orderConfirmedEmail(deps.config,deps.contactMessage,info.order,info.reserved))();
+}
+export function createPaymentNotifier(deps: NotifierDependencies) {
+ return async (info: { request_id: string; order: OrderCustomer; reserved: ReservedRequest }): Promise<void> =>
+  sendOnce(deps,"payment_confirmed",info,() => paymentConfirmedEmail(deps.config,info.order,info.reserved))();
 }
 
 /** Brevo transactional email. The key stays in the function's private settings. */

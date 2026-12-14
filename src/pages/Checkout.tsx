@@ -16,6 +16,8 @@ import { shopClient } from "@/lib/shopBackend";
 import { refreshLiveStock } from "@/lib/liveStock";
 import { accountOrderToken, rememberOrderAccess } from "@/lib/shopTracking";
 import { checkoutStockChanged } from "@/lib/checkoutRequest";
+import { shopBackend } from "@/lib/shopBackend";
+import { createBachsPayment } from "@/lib/bachsPayment";
 
 const Checkout = () => {
   const { toast } = useToast();
@@ -213,7 +215,18 @@ const Checkout = () => {
 
       clearCart();
       try { sessionStorage.removeItem("jelilat-decor-checkout-request"); } catch { /* Optional storage. */ }
-      if (trackingToken) navigate("/account",{replace:true,state:{orderConfirmed:true,needsReview:data?.needs_review === true}});
+      let paymentError = false;
+      if (shopBackend === "separate" && trackingToken && data?.needs_review !== true) {
+        try {
+          // The accepted order ID, not a browser price, starts secure payment.
+          const payment = await createBachsPayment(request_id);
+          if (!payment.paid) {
+            window.location.assign(payment.checkoutUrl);
+            return;
+          }
+        } catch { paymentError = true; }
+      }
+      if (trackingToken) navigate("/account",{replace:true,state:{orderConfirmed:true,needsReview:data?.needs_review === true,paymentError}});
       else setConfirmedId(orderId);
       refreshLiveStock();
       window.scrollTo(0, 0);
@@ -244,10 +257,11 @@ const Checkout = () => {
           <div className="flex items-center gap-3 text-sm">
             <AlertCircle className="w-5 h-5 text-primary" />
             <p>
-              <span className="font-medium">Online payment coming soon.</span>{" "}
+              <span className="font-medium">{shopBackend === "separate" ? "Secure online payment by Bachs." : "Online payment coming soon."}</span>{" "}
               <span className="text-muted-foreground">
-                Submit your order request and you'll get an order number; we'll contact you to
-                complete payment.
+                {shopBackend === "separate"
+                  ? "Submit your order, then continue to Bachs' secure page. Your card details never touch this website."
+                  : "Submit your order request and you'll get an order number; we'll contact you to complete payment."}
               </span>
             </p>
           </div>
@@ -446,10 +460,10 @@ const Checkout = () => {
                   className="w-full rounded-none py-6 text-sm tracking-[0.15em] uppercase btn-premium"
                 >
                   {isSubmitting ? (
-                    "Submitting..."
+                    shopBackend === "separate" ? "Preparing Secure Payment…" : "Submitting..."
                   ) : (
                     <>
-                      Submit Order Request
+                      {shopBackend === "separate" ? "Continue to Secure Payment" : "Submit Order Request"}
                       <ArrowRight className="ml-3 w-4 h-4" />
                     </>
                   )}
