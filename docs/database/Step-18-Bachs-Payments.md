@@ -38,10 +38,16 @@ The provided files are complete standalone editor files; no helper files need up
 3. Both functions check access/signatures in their own code. Configure both with **`verify_jwt = false`** so Bachs and guests can reach them. This does not make orders or payments public.
 4. Replace all of the existing **place-order** code with the newly generated **place-order-bachs.ts** and deploy it too. This updates the order email wording and generated payment return settings. `shop-order-history` needs no change for Step 18.
 
+## 3b. Allow Bachs test pages (Step 19)
+
+1. Open **19-bachs-sandbox-page.sql**, copy the whole file, and run it in the separate project's **SQL Editor**. Expect `test_pages_allowed` = **true**. It changes no order, stock or payment and is safe to run again.
+2. Make sure **create-payment** uses the newest **create-payment_v2.ts** (replace all editor code, deploy).
+3. Publish the website again so the browser also accepts the test page address.
+
 ## 4. Connect Bachs' signed notifications
 
 1. In the separate project, open **bachs-webhook** and copy its full public **Function URL**.
-2. In Bachs **Sandbox → Developer Portal → Webhooks**, choose **Add destination**.
+2. In Bachs **Sandbox → Developer Portal → Webhooks**, choose **Add Endpoint** (older screens call it **Add destination**). Leave **Account events** and **JSON** selected.
 3. Paste that full Function URL. Select exactly:
    - **`collection.succeeded`**
    - **`collection.failed`**
@@ -59,7 +65,7 @@ If the separate shop is not live yet, complete the controlled **Step 14** cutove
 
 1. Add one **Heritage Linen Throw**, choose **Ekiti**, and check that checkout shows **₦283,000 + ₦29,000 = ₦312,000**.
 2. Choose **Continue to Secure Payment**.
-3. Expect the order-received email first, then a Bachs-hosted `checkout.bachs.io` page for **NGN 312,000.00**.
+3. Expect the order-received email first, then a Bachs-hosted page (`sandbox-checkout.bachs.io` while testing, `checkout.bachs.io` when live) for **NGN 312,000.00**.
 4. Use a sandbox card that succeeds, for example **`4242 4242 4242 4242`**, with any future expiry and any CVC. Bachs says any card other than its listed failure cards succeeds in Sandbox.
 5. After the return to Account, allow a few seconds for the signed notification. Expect **Payment: Paid** and **Delivery: Processing**. The page refreshes automatically five times.
 6. Expect one **Payment confirmed for JD-…** email in the same customer inbox. Check Spam too.
@@ -105,3 +111,19 @@ Do not go live during this sandbox step. After your real shop and needed payment
 ## Verified locally
 
 161 website/handler tests and nine disposable PostgreSQL payment tests pass. All four standalone function bundles pass Deno checks. Tests cover server-side naira totals, private order access, sandbox/live routing, signature/tamper/staleness checks, exact amount/currency/reference matching, Paid/Processing updates, declines and retries, duplicate events, no repeated stock deduction, and one payment-confirmed email. A fictional browser flow also passed from product → checkout → hosted payment → Account → Paid/Processing, with one order request, one payment-session request and no browser errors. No real Bachs charge, destination deployment or live stock change has been performed by these local checks.
+
+## If the payment page does not open
+
+The order is safe and no extra stock is taken. The message under Account now ends with a short code; choose **Pay now** again after fixing the cause:
+
+| Code | Meaning | What to do |
+| - | - | - |
+| `key_missing` | `BACHS_API_KEY` is not saved in the separate project | Save it under Edge Functions → Secrets, then redeploy **create-payment** |
+| `bachs_401_…` | Bachs rejected the key | Paste the full `sk_sandbox_…` key again with no spaces |
+| `bachs_403_…` | The key lacks permission | Create a key with **`payments:write`** |
+| `bachs_400_…` / `bachs_422_…` | Bachs refused the order details | Send the full code to your developer |
+| `save_failed` | Step 19 has not been run | Run **19-bachs-sandbox-page.sql** |
+| `bad_response` / `page_address` | An old function or website is still running | Deploy **create-payment_v2.ts** and publish the website |
+| `not_ready` | Shipping is still to be confirmed, or the order is not accepted | Confirm the order first |
+| `no_reply` | The function could not be reached | Check that **create-payment** is deployed with `verify_jwt = false` |
+

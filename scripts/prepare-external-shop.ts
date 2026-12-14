@@ -37,6 +37,7 @@ for(const [name,helpers] of Object.entries(bundles)) {
 writeFileSync(`${folder}/11-shop-tracking.sql`,readFileSync("docs/database/11-shop-tracking.sql"));
 writeFileSync(`${folder}/15-order-protection-and-emails.sql`,readFileSync("docs/database/15-order-protection-and-emails.sql"));
 writeFileSync(`${folder}/18-bachs-payments.sql`,readFileSync("docs/database/18-bachs-payments.sql"));
+writeFileSync(`${folder}/19-bachs-sandbox-page.sql`,readFileSync("docs/database/19-bachs-sandbox-page.sql"));
 writeFileSync(`${folder}/Steps-15-16-Protection-and-Order-Email.md`,readFileSync("docs/database/Steps-15-16-Protection-and-Order-Email.md","utf8"));
 writeFileSync(`${folder}/READ-ME-Step-18-Bachs-Payments.md`,readFileSync("docs/database/Step-18-Bachs-Payments.md","utf8"));
 writeFileSync(`${folder}/shop-tracking-test.html`,readFileSync("docs/database/shop-tracking-test.html","utf8"));

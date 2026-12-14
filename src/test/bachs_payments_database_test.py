@@ -19,7 +19,7 @@ class BachsPaymentsDatabaseTests(unittest.TestCase):
         create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
         grant usage on schema auth to anon,authenticated,service_role;
         grant execute on function auth.uid() to anon,authenticated,service_role;""",database=self.db)
-        for name in ("01-foundation.sql","04-copy-catalogue-and-stock.sql","05-protected-stock-function.sql","07-order-request-processing.sql","11-shop-tracking.sql","15-order-protection-and-emails.sql","17-naira-prices.sql","18-bachs-payments.sql"):
+        for name in ("01-foundation.sql","04-copy-catalogue-and-stock.sql","05-protected-stock-function.sql","07-order-request-processing.sql","11-shop-tracking.sql","15-order-protection-and-emails.sql","17-naira-prices.sql","18-bachs-payments.sql","19-bachs-sandbox-page.sql"):
             self.sql((ROOT/"docs/database"/name).read_text(),database=self.db)
 
     def tearDown(self): self.sql(f"drop database {self.db}")
@@ -104,6 +104,14 @@ class BachsPaymentsDatabaseTests(unittest.TestCase):
                 self.assertIn("permission denied",self.sql(f"select * from {table}",database=self.db,role=role,fails=True))
             self.assertIn("permission denied",self.begin(role=role,fails=True))
             self.assertIn("permission denied",self.sql(f"update order_requests set payment_status='Paid'",database=self.db,role=role,fails=True))
+
+    def test_sandbox_page_saved_and_lookalike_address_refused(self):
+        self.reserve(); self.begin()
+        bad="select save_shop_payment_checkout('%s',1,'chk_Test','https://sandbox-checkout.bachs.io.evil.invalid/c/x',now()+interval '1 hour')" % ID
+        self.assertIn("bad_checkout_response",self.sql(bad,database=self.db,role="service_role",fails=True))
+        self.sql("select save_shop_payment_checkout('%s',1,'chk_Test','https://sandbox-checkout.bachs.io/c/chk_Test',now()+interval '1 hour')" % ID,database=self.db,role="service_role")
+        payment=json.loads(self.begin())
+        self.assertEqual((payment["checkout_url"],payment["payment_started"]),("https://sandbox-checkout.bachs.io/c/chk_Test",False))
 
     def test_reinstall_refuses_and_preserves_records(self):
         self.reserve(); self.begin()

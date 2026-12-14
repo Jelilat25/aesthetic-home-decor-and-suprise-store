@@ -26,8 +26,10 @@ export function bachsBaseUrl(apiKey: string): string {
  if (apiKey.startsWith("sk_live_")) return "https://api.bachs.io";
  throw new Error("Payment key is not configured.");
 }
+/** Bachs serves hosted pages from one host for live and one for sandbox. */
+export const BACHS_CHECKOUT_HOSTS = ["checkout.bachs.io","sandbox-checkout.bachs.io"];
 export function validCheckoutUrl(value: unknown): value is string {
- try { const url = new URL(String(value)); return url.protocol === "https:" && url.hostname === "checkout.bachs.io"; }
+ try { const url = new URL(String(value)); return url.protocol === "https:" && BACHS_CHECKOUT_HOSTS.includes(url.hostname); }
  catch { return false; }
 }
 export function checkoutPayload(order: PaymentOrder, urls: PaymentUrls) {
@@ -48,7 +50,7 @@ const paymentInput = z.object({
 });
 const checkoutResponse = z.object({
  checkout_id: z.string().regex(/^chk_[A-Za-z0-9]+$/).max(100),
- checkout_url: z.string().max(2000), expires_at: z.string().datetime(),
+ checkout_url: z.string().max(2000), expires_at: z.string().datetime({ offset: true }),
 }).passthrough();
 const reply = (body: unknown, status: number, cors: Record<string,string>) => new Response(JSON.stringify(body), {
  status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -85,17 +87,18 @@ export function createBachsPaymentHandler(deps: CreatePaymentDependencies, cors:
    if (!order?.request_id || !Number.isSafeInteger(order.total_minor)) throw new Error("bad_payment_order");
   } catch (error) {
    const message = error instanceof Error ? error.message : "";
-   if (message.includes("payment_access_denied")) return reply({ error: "This payment does not belong to your accessible orders." },403,cors);
-   if (message.includes("payment_unavailable")) return reply({ error: "This order is not ready for online payment." },409,cors);
-   if (message.includes("payment_needs_review")) return reply({ error: "This payment needs review. Please contact the shop before trying again." },202,cors);
-   return reply({ error: "Payment is briefly unavailable. Your order is safe; please try again." },503,cors);
+   if (message.includes("payment_access_denied")) return reply({ error: "This payment does not belong to your accessible orders.", code: "access" },403,cors);
+   if (message.includes("payment_unavailable")) return reply({ error: "This order is not ready for online payment.", code: "not_ready" },409,cors);
+   if (message.includes("payment_needs_review")) return reply({ error: "This payment needs review. Please contact the shop before trying again.", code: "needs_review" },202,cors);
+   console.error(`Starting payment failed: ${message.slice(0,80)}`);
+   return reply({ error: "Payment is briefly unavailable. Your order is safe; please try again.", code: "start_failed" },503,cors);
   }
   if (order.payment_status === "Paid") return reply({ payment_status: "Paid" },200,cors);
   if (!order.payment_started && validCheckoutUrl(order.checkout_url)) {
    return reply({ checkout_url: order.checkout_url, checkout_id: order.checkout_id, payment_status: order.payment_status },200,cors);
   }
   const apiKey = deps.apiKey();
-  if (!apiKey) return reply({ error: "Online payment is not configured yet. Your order is safe." },503,cors);
+  if (!apiKey) return reply({ error: "Online payment is not configured yet. Your order is safe.", code: "key_missing" },503,cors);
   try {
    const response = await (deps.fetch ?? fetch)(`${bachsBaseUrl(apiKey)}/v1/checkout-sessions`, {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
@@ -107,17 +110,23 @@ export function createBachsPaymentHandler(deps: CreatePaymentDependencies, cors:
     let code = "provider_error";
     try { const parsedError = JSON.parse(detail); if (typeof parsedError.error_code === "string") code = parsedError.error_code.slice(0,100); } catch { /* Safe generic code. */ }
     console.error(`Bachs checkout refused [${response.status}]: ${code}`);
-    return reply({ error: "Bachs could not open the payment page. Your order is safe; please try again." },502,cors);
+    // Only a short safe code leaves the server; never the provider's message or the key.
+    return reply({ error: "Bachs could not open the payment page. Your order is safe; please try again.", code: `bachs_${response.status}_${code.replace(/[^A-Za-z0-9_]/g,"")}` },502,cors);
    }
    const checkout = checkoutResponse.safeParse(await response.json());
    if (!checkout.success || !validCheckoutUrl(checkout.data.checkout_url) || new Date(checkout.data.expires_at).getTime() <= Date.now()) {
-    return reply({ error: "The payment response needs review. Please retry with the same order." },503,cors);
+    console.error("Bachs checkout response was not in the expected shape.");
+    return reply({ error: "The payment response needs review. Please retry with the same order.", code: "bad_response" },503,cors);
    }
-   await deps.save({ p_request_id: order.request_id, p_attempt: order.payment_attempt,
-    p_checkout_id: checkout.data.checkout_id, p_checkout_url: checkout.data.checkout_url, p_expires_at: checkout.data.expires_at });
+   try { await deps.save({ p_request_id: order.request_id, p_attempt: order.payment_attempt,
+    p_checkout_id: checkout.data.checkout_id, p_checkout_url: checkout.data.checkout_url, p_expires_at: checkout.data.expires_at }); }
+   catch (error) {
+    console.error(`Saving the Bachs page failed: ${error instanceof Error ? error.message.slice(0,80) : "unknown"}`);
+    return reply({ error: "The payment page could not be saved. Retry from this same order.", code: "save_failed" },503,cors);
+   }
    return reply({ checkout_url: checkout.data.checkout_url, checkout_id: checkout.data.checkout_id, payment_status: order.payment_status },200,cors);
   } catch {
-   return reply({ error: "The payment result is uncertain. Retry from this same order; do not place another order." },503,cors);
+   return reply({ error: "The payment result is uncertain. Retry from this same order; do not place another order.", code: "bachs_unreachable" },503,cors);
   }
  };
 }

@@ -22,7 +22,7 @@ import { requestPasswordReset } from "@/lib/accountRecovery";
 import { AccountOrderCard } from "@/components/AccountOrderCard";
 import { forgetOrderAccess } from "@/lib/shopTracking";
 import { shopBackend } from "@/lib/shopBackend";
-import { createBachsPayment } from "@/lib/bachsPayment";
+import { createBachsPayment, paymentCodeNote } from "@/lib/bachsPayment";
 import type { AccountOrder } from "@/lib/accountSession";
 
 const Account = () => {
@@ -30,7 +30,7 @@ const Account = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const paymentResult = searchParams.get("payment");
-  const confirmation = location.state as {orderConfirmed?: boolean; needsReview?: boolean; paymentError?: boolean} | null;
+  const confirmation = location.state as {orderConfirmed?: boolean; needsReview?: boolean; paymentError?: boolean; paymentCode?: string} | null;
   const [mode, setMode] = useState<"signin" | "signup" | "email" | "forgot">("signin");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -47,7 +47,7 @@ const Account = () => {
       const payment = await createBachsPayment(order.id);
       if (payment.paid) await refresh();
       else window.location.assign(payment.checkoutUrl);
-    } catch { setPaymentNotice(accountContent.paymentPageError); }
+    } catch (error) { setPaymentNotice(accountContent.paymentPageError + paymentCodeNote(error)); }
     finally { setPaymentBusy(""); }
   };
 
@@ -151,7 +151,7 @@ const Account = () => {
           <h1 className="font-serif text-4xl md:text-5xl mb-2">{accountContent.title}</h1>
           <p className="text-muted-foreground mb-10 max-w-xl">{accountContent.intro}</p>
           {confirmation?.orderConfirmed && <p role="status" className="mb-6 border-l-2 border-primary pl-4 text-sm">
-            {confirmation.needsReview ? accountContent.orderUnderReview : confirmation.paymentError ? accountContent.paymentPageError : shopBackend === "separate" ? accountContent.onlineOrderAccepted : accountContent.orderAccepted}
+            {confirmation.needsReview ? accountContent.orderUnderReview : confirmation.paymentError ? accountContent.paymentPageError + (confirmation.paymentCode ?? "") : shopBackend === "separate" ? accountContent.onlineOrderAccepted : accountContent.orderAccepted}
           </p>}
           {(paymentResult || paymentNotice) && <p role="status" className="mb-6 border-l-2 border-primary pl-4 text-sm">
             {paymentNotice || (paymentResult === "returned" ? orders.length > 0 && orders.every(order => order.paymentStatus === "Paid") ? accountContent.paymentConfirmed : accountContent.paymentReturned : accountContent.paymentCancelled)}

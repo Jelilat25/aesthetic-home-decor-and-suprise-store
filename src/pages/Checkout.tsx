@@ -17,7 +17,7 @@ import { refreshLiveStock } from "@/lib/liveStock";
 import { accountOrderToken, rememberOrderAccess } from "@/lib/shopTracking";
 import { checkoutStockChanged } from "@/lib/checkoutRequest";
 import { shopBackend } from "@/lib/shopBackend";
-import { createBachsPayment } from "@/lib/bachsPayment";
+import { createBachsPayment, paymentCodeNote } from "@/lib/bachsPayment";
 
 const Checkout = () => {
   const { toast } = useToast();
@@ -215,7 +215,7 @@ const Checkout = () => {
 
       clearCart();
       try { sessionStorage.removeItem("jelilat-decor-checkout-request"); } catch { /* Optional storage. */ }
-      let paymentError = false;
+      let paymentError = false; let paymentCode = "";
       if (shopBackend === "separate" && trackingToken && data?.needs_review !== true) {
         try {
           // The accepted order ID, not a browser price, starts secure payment.
@@ -224,9 +224,9 @@ const Checkout = () => {
             window.location.assign(payment.checkoutUrl);
             return;
           }
-        } catch { paymentError = true; }
+        } catch (error) { paymentError = true; paymentCode = paymentCodeNote(error); }
       }
-      if (trackingToken) navigate("/account",{replace:true,state:{orderConfirmed:true,needsReview:data?.needs_review === true,paymentError}});
+      if (trackingToken) navigate("/account",{replace:true,state:{orderConfirmed:true,needsReview:data?.needs_review === true,paymentError,paymentCode}});
       else setConfirmedId(orderId);
       refreshLiveStock();
       window.scrollTo(0, 0);

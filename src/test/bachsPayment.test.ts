@@ -30,6 +30,21 @@ describe("Bachs server quote and hosted checkout",()=>{
   expect(validCheckoutUrl("https://checkout.bachs.io/c/Test")).toBe(true);expect(safeBachsCheckoutUrl("https://evil.invalid/c/Test")).toBe("");
   expect(safeBachsCheckoutUrl("javascript:alert(1)")).toBe("");
  });
+ it("accepts Bachs test pages but not look-alike addresses",()=>{
+  expect(validCheckoutUrl("https://sandbox-checkout.bachs.io/c/Test")).toBe(true);
+  expect(safeBachsCheckoutUrl("https://sandbox-checkout.bachs.io/c/Test")).toBe("https://sandbox-checkout.bachs.io/c/Test");
+  for(const bad of ["https://sandbox-checkout.bachs.io.evil.invalid/c/Test","https://evil-checkout.bachs.io/c/Test","http://sandbox-checkout.bachs.io/c/Test"]) {
+   expect(validCheckoutUrl(bad)).toBe(false);expect(safeBachsCheckoutUrl(bad)).toBe("");
+  }
+ });
+ it("opens a sandbox page with an offset expiry and reports a safe code when Bachs refuses",async()=>{
+  const save=vi.fn().mockResolvedValue(undefined);
+  const base={apiKey:()=>"sk_sandbox_fictional",validateAccount:vi.fn(),hash:async()=>"a".repeat(64),begin:async()=>order,save,urls};
+  const ok=await createBachsPaymentHandler({...base,fetch:vi.fn().mockResolvedValue(new Response(JSON.stringify({checkout_id:"chk_Test",checkout_url:"https://sandbox-checkout.bachs.io/c/Test",expires_at:"2099-01-01T00:00:00+00:00"}),{status:201}))},{})(request({request_id:requestId,tracking_token:"b".repeat(64)}));
+  expect(ok.status).toBe(200);expect(save).toHaveBeenCalledWith(expect.objectContaining({p_checkout_url:"https://sandbox-checkout.bachs.io/c/Test"}));
+  const refused=await createBachsPaymentHandler({...base,fetch:vi.fn().mockResolvedValue(new Response(JSON.stringify({error_code:"insufficient_scope",message:"secret detail"}),{status:403}))},{})(request({request_id:requestId,tracking_token:"b".repeat(64)}));
+  const body=await refused.json();expect(body.code).toBe("bachs_403_insufficient_scope");expect(JSON.stringify(body)).not.toContain("secret detail");
+ });
  it("creates one idempotent session from the saved total and saves its URL",async()=>{
   const save=vi.fn().mockResolvedValue(undefined),begin=vi.fn().mockResolvedValue(order);
   const provider=vi.fn().mockResolvedValue(new Response(JSON.stringify({checkout_id:"chk_Test",checkout_url:"https://checkout.bachs.io/c/Test",expires_at:"2099-01-01T00:00:00Z"}),{status:201}));
