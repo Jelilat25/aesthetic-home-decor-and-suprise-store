@@ -7,6 +7,7 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { Seo } from "./components/Seo";
 import { VisitorTracker } from "./components/VisitorTracker";
 import { LiveStock } from "./components/LiveStock";
+import { useLivePrices } from "./lib/livePrices";
 import Index from "./pages/Index";
 import Products from "./pages/Products";
 import ProductDetail from "./pages/ProductDetail";
@@ -21,7 +22,10 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const App = () => (
+const App = () => {
+  // One price per product: redraws the pages when the shop database price changes.
+  useLivePrices();
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -52,6 +56,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

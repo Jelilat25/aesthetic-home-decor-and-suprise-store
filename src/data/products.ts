@@ -10,7 +10,8 @@
  *    id          unique number/text for each product
  *    slug        web address of the product page, lowercase-with-dashes, unique
  *    collection  must match a collection "id" above
- *    price       number only, in naira, no currency sign (e.g. 250000)
+ *    price       BACKUP only, in naira. The real price is the one in your shop
+ *                database; the site shows that and checkout charges it.
  *    images      list of photo addresses — the first one is the main photo
  *    new: true   shows the product as "New"; featured: true highlights it
  *    stock       the STARTING number of what you have. 0 = shows "Not

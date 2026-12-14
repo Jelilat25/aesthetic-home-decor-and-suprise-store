@@ -49,4 +49,12 @@ Shipping: Lagos ₦14,500; Ogun and Oyo ₦22,000; Ekiti, Kwara, Ondo and Osun �
 
 ## Changing a price later
 
-A price lives in two places and both must match: the product's `price` on the website, and its `price_minor` in your database (naira × 100). Ask me and I will prepare both.
+There is **one price**: the one in your database. The website reads it and checkout charges it. To change it, run this in the SQL Editor with the product's ID and the new naira price (the `* 100` stays):
+
+```sql
+update public.products set price_minor = 300000 * 100 where id = 'linen-throw';
+```
+
+To put a product on sale or end a sale: `update public.products set sale_percent = 15 where id = 'linen-throw';` (0 ends it).
+
+The website shows the new price the next time a page is opened. Once the admin dashboard is built you will change prices there instead.
