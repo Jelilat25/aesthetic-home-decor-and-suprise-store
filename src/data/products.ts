@@ -10,7 +10,7 @@
  *    id          unique number/text for each product
  *    slug        web address of the product page, lowercase-with-dashes, unique
  *    collection  must match a collection "id" above
- *    price       number only, no currency sign (e.g. 120 or 89.5)
+ *    price       number only, in naira, no currency sign (e.g. 250000)
  *    images      list of photo addresses — the first one is the main photo
  *    new: true   shows the product as "New"; featured: true highlights it
  *    stock       the STARTING number of what you have. 0 = shows "Not
@@ -139,7 +139,7 @@ export const products: Product[] = [
     name: "Arc Pendant Light",
     slug: "arc-pendant-light",
     collection: "lighting",
-    price: 485,
+    price: 703000,
     stock: 4,
     description: "A graceful arc of hand-bent brass and linen",
     longDescription: "The Arc Pendant embodies the quiet elegance of Scandinavian design. Each piece is hand-bent by our workshop artisans, creating subtle variations that make every light unique. The natural linen shade diffuses light softly, casting a warm glow that transforms any space into a sanctuary.",
@@ -156,7 +156,7 @@ export const products: Product[] = [
     name: "Orb Table Lamp",
     slug: "orb-table-lamp",
     collection: "lighting",
-    price: 295,
+    price: 428000,
     stock: 6,
     salePercent: 20,
     description: "Mouth-blown glass meets sculptural bronze",
@@ -175,7 +175,7 @@ export const products: Product[] = [
     name: "Large Sculptural Vessel",
     slug: "large-sculptural-vessel",
     collection: "ceramics",
-    price: 320,
+    price: 464000,
     stock: 3,
     description: "Hand-thrown stoneware with natural ash glaze",
     longDescription: "Each vessel in this collection is hand-thrown on the wheel and fired in our wood-burning kiln. The natural ash glaze creates unrepeatable patterns—from soft dove grey to deep iron brown. These vessels are meant to be touched, to show the maker's hand in every curve.",
@@ -192,7 +192,7 @@ export const products: Product[] = [
     name: "Everyday Serving Bowl",
     slug: "everyday-serving-bowl",
     collection: "ceramics",
-    price: 145,
+    price: 210000,
     stock: 8,
     description: "Simple forms for daily rituals",
     longDescription: "The Everyday Bowl is designed for the rituals that anchor our days—morning fruit, evening salads, gathered bread. Its generous proportions and gentle curve invite gathering around the table. Each bowl is glazed in our signature cream, revealing flecks of iron from the clay body.",
@@ -206,11 +206,11 @@ export const products: Product[] = [
   // Furniture
   {
     id: "oak-dining-table",
-    shippingExtra: 40, // heavy item: +$40 shipping per table
+    shippingExtra: 58000, // heavy item: extra shipping per piece, in naira
     name: "Harvest Dining Table",
     slug: "harvest-dining-table",
     collection: "furniture",
-    price: 2850,
+    price: 4132500,
     stock: 2,
     description: "Solid oak crafted for generations of gathering",
     longDescription: "The Harvest Table is built to become the heart of your home. Crafted from single-slab white oak, its live edges preserve the natural character of the wood. Traditional mortise-and-tenon joinery ensures this table will be passed down through generations. Each table is unique, bearing the grain patterns and subtle color variations that only solid wood can offer.",
@@ -227,7 +227,7 @@ export const products: Product[] = [
     name: "Woven Lounge Chair",
     slug: "woven-lounge-chair",
     collection: "furniture",
-    price: 1450,
+    price: 2102500,
     stock: 1,
     description: "Danish paper cord meets sculptural walnut",
     longDescription: "Our Lounge Chair reimagines the classic Danish cord technique for contemporary comfort. The seat and back are hand-woven with natural paper cord over a sculptural walnut frame. The result is a chair that's as beautiful from behind as from the front—a piece that commands attention from every angle.",
@@ -245,7 +245,7 @@ export const products: Product[] = [
     name: "Heritage Linen Throw",
     slug: "heritage-linen-throw",
     collection: "textiles",
-    price: 195,
+    price: 283000,
     stock: 5,
     description: "Stonewashed Belgian linen in natural tones",
     longDescription: "Woven from Belgian flax and stonewashed for softness, our Heritage Throw brings effortless warmth to any room. The natural fiber breathes with the seasons—cool in summer, warming in winter. With each wash, the linen grows softer, developing a gentle drape that improves with time.",
@@ -261,7 +261,7 @@ export const products: Product[] = [
     name: "Hand-Felted Wool Cushion",
     slug: "hand-felted-wool-cushion",
     collection: "textiles",
-    price: 165,
+    price: 239000,
     stock: 7,
     description: "Artisan-made using traditional felting techniques",
     longDescription: "Each cushion begins as raw wool, carefully felted by hand using techniques passed down through generations. The resulting textile is dense yet soft, with a depth of texture that cannot be replicated by machine. Available in a palette of natural earth tones.",
@@ -278,7 +278,7 @@ export const products: Product[] = [
     name: "Sculptural Bud Vase",
     slug: "sculptural-bud-vase",
     collection: "objects",
-    price: 85,
+    price: 123000,
     stock: 12,
     description: "Minimalist form for a single stem",
     longDescription: "The Bud Vase celebrates restraint—one stem, one bloom, one moment of beauty. Hand-thrown from local clay and finished with our matte white glaze, its gentle curves create elegant shadows that shift with the day's light. Perfect alone or grouped in threes.",
@@ -294,7 +294,7 @@ export const products: Product[] = [
     name: "Forge Candleholder Set",
     slug: "forge-candleholder-set",
     collection: "objects",
-    price: 245,
+    price: 355000,
     stock: 3,
     description: "Hand-forged brass in three graduating heights",
     longDescription: "Our Forge Candleholders are shaped by fire, each one hand-forged from solid brass rod. The set of three graduating heights creates a sculptural tableau, their surfaces bearing the subtle marks of the blacksmith's hammer. Over time, the brass develops a rich patina that deepens their beauty.",
@@ -312,7 +312,7 @@ export const products: Product[] = [
     name: "Winter Hearth Candle",
     slug: "winter-hearth-candle",
     collection: "seasonal",
-    price: 65,
+    price: 94000,
     stock: 15,
     description: "Notes of cedar, smoke, and dried herbs",
     longDescription: "Our Winter Hearth Candle captures the essence of the coldest months—the quiet of snow-covered mornings and the warmth of a well-tended fire. Hand-poured from natural soy wax and housed in our signature reusable stoneware vessel.",
@@ -329,7 +329,7 @@ export const products: Product[] = [
     name: "Honed Marble Tray",
     slug: "honed-marble-tray",
     collection: "new",
-    price: 175,
+    price: 254000,
     stock: 6,
     description: "Natural stone for everyday beauty",
     longDescription: "Cut from a single block of Carrara marble and honed to a soft matte finish, this tray elevates everyday objects into a curated vignette. Its natural veining ensures each tray is one of a kind. Use it to corral bathroom essentials, display treasured objects, or serve aperitifs.",
@@ -347,7 +347,7 @@ export const products: Product[] = [
     name: "Curated Gift Box",
     slug: "curated-gift-box",
     collection: "gifts",
-    price: 225,
+    price: 326000,
     stock: 4,
     description: "A thoughtful selection of our favorite pieces",
     longDescription: "Our Curated Gift Box brings together a selection of our most-loved small pieces: a bud vase, a hand-poured candle, and a set of linen napkins. Presented in a reusable wooden box lined with tissue paper, it's a gift that speaks of intention and care.",
@@ -363,7 +363,7 @@ export const products: Product[] = [
     name: "Rattan Accent Chair",
     slug: "rattan-accent-chair",
     collection: "furniture",
-    price: 640,
+    price: 928000,
     stock: 0, // sold out — shows "Not available"
     description: "Hand-woven rattan on a solid oak frame",
     longDescription: "A light, airy accent chair woven by hand from natural rattan over a solid oak frame. Perfect for a reading corner or bedroom.",
@@ -379,7 +379,7 @@ export const products: Product[] = [
     name: "Velvet Dining Chair",
     slug: "velvet-dining-chair",
     collection: "furniture",
-    price: 380,
+    price: 551000,
     stock: 2, // only 2 left — the bag won't allow more
     salePercent: 25, // 25% off
     description: "Soft velvet seat with brushed brass legs",
@@ -397,7 +397,7 @@ export const products: Product[] = [
     name: "Jute Floor Cushion",
     slug: "jute-floor-cushion",
     collection: "textiles",
-    price: 89,
+    price: 129000,
     stock: 1,
     salePercent: 10,
     description: "Chunky braided jute, filled with natural kapok",

@@ -62,9 +62,9 @@ describe("external authenticated order processing",()=>{
     const {deps,handle}=fixture();vi.mocked(deps.reserve).mockRejectedValue(new Error("request_conflict"));
     expect((await handle(req())).status).toBe(409);expect(deps.sendEmail).not.toHaveBeenCalled();
   });
-  it("uses Nigerian state fees and the existing $500 free threshold/$40 table extra",async()=>{
+  it("uses Nigerian state fees and the naira free threshold and table extra",async()=>{
     const {deps,handle}=fixture();await handle(req());
-    expect(deps.reserve).toHaveBeenCalledWith(expect.objectContaining({p_shipping:{contact:false,base_minor:1000,free_over_minor:50000,extras:{"oak-dining-table":4000}}}));
+    expect(deps.reserve).toHaveBeenCalledWith(expect.objectContaining({p_shipping:{contact:false,base_minor:1450000,free_over_minor:72500000,extras:{"oak-dining-table":5800000}}}));
   });
   it("marks shipping as contact outside Nigeria",async()=>{
     const {deps,handle}=fixture();await handle(req({...input,order:{...order,country:"Ghana"}}));

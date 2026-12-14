@@ -29,7 +29,7 @@ const checkout=checkoutModule.createExternalShopCheckout({
  sendEmail:async()=>{emails++;return outcome;},
  allowAttempt:async({requestId,email,source}:{requestId:string;email:string;source:string})=>sql(`set role service_role;select register_order_attempt(${q(requestId)},${q(await checkoutModule.sha256("local:"+source))},${q(email)})`),
  notifyCustomer:checkoutModule.createCustomerNotifier({config:checkoutModule.externalOrderConfig.orderEmail,contactMessage:"Contact",
-  send:async(message:{to:{email:string}[];textContent:string})=>{customerEmails.push(message.to[0].email+"|"+(message.textContent.includes("Total: $246.00")?"total-ok":"total-wrong"));return {status:"sent",messageId:"local"};},
+  send:async(message:{to:{email:string}[];textContent:string})=>{customerEmails.push(message.to[0].email+"|"+(message.textContent.includes("Total: ₦356,900.00")?"total-ok":"total-wrong"));return {status:"sent",messageId:"local"};},
   claim:async(id:string,kind:string)=>(await sql(`set role service_role;select claim_order_email(${q(id)},${q(kind)})`))==="t",
   finish:async(id:string,kind:string,status:string,messageId?:string)=>{await sql(`set role service_role;select finish_order_email(${q(id)},${q(kind)},${q(status)},${messageId?q(messageId):"null"})`);},
  }),
@@ -56,7 +56,7 @@ Deno.test("real SQL and editor functions: guest/account isolation, retries and e
  const second=await checkout(order(b,"b@example.invalid","fictional-a"));equal(second.status,200);const guest=await second.json();
  equal(await sql(`select account_user_id is null from order_requests where request_id=${q(b)}`),"t");
  const own=await (await history(req({account_token:"fictional-a",tracking_token:guest.tracking_token}))).json();equal(own.orders.length,1);equal(own.orders[0].snapshot.email,"a@example.invalid");
- const guestRead=await (await history(req({tracking_token:guest.tracking_token}))).json();equal(guestRead.orders.length,1);equal(guestRead.orders[0].snapshot.total,"$246.00");
+ const guestRead=await (await history(req({tracking_token:guest.tracking_token}))).json();equal(guestRead.orders.length,1);equal(guestRead.orders[0].snapshot.total,"₦356,900.00");
  equal((await history(req({email:"b@example.invalid"}))).status,401);
  outcome="failed";equal((await checkout(order("33333333-3333-4333-8333-333333333333","failure@example.invalid"))).status,502);
  equal(await sql("select stock from product_stock where product_id='orb-table-lamp'"),"2");

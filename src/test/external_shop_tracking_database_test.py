@@ -139,6 +139,7 @@ class ExternalShopTrackingTests(unittest.TestCase):
         self.assertIn("Step 15 already exists",self.sql((ROOT/"docs/database/15-order-protection-and-emails.sql").read_text(),database=self.db,fails=True))
 
     def test_complete_editor_bundles_with_real_local_database(self):
+        self.sql((ROOT/"docs/database/17-naira-prices.sql").read_text(),database=self.db)
         subprocess.run(["bun","scripts/prepare-external-shop.ts"],cwd=ROOT,check=True,capture_output=True,text=True)
         environment=os.environ.copy()
         environment.update(TEST_SOCKET=str(self.folder),TEST_PORT=self.sql("show port",database=self.db),SUPABASE_URL="http://127.0.0.1:1",SUPABASE_SERVICE_ROLE_KEY="fictional-local-key")

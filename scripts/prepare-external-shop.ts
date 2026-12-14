@@ -24,7 +24,7 @@ for(const [name,helpers] of Object.entries(bundles)) {
  const entry=name==="place-order"?"shop-place-order":name;
  const code=helpers.map(h=>withoutLocalImports(readFileSync(`${root}/_shared/${h}.ts`,"utf8"))).join("\n\n")+
  "\n\n"+withoutLocalImports(readFileSync(`${root}/${entry}/index.ts`,"utf8"));
- writeFileSync(`${folder}/${name}.ts`,`// SEPARATE PROJECT ONLY. Install Steps 11 and 15 first. Replace ALL ${name} editor code.\n`+code);
+ writeFileSync(`${folder}/${name}.ts`,`// SEPARATE PROJECT ONLY. Install Steps 11, 15 and 17 first. Replace ALL ${name} editor code.\n`+code);
 }
 writeFileSync(`${folder}/11-shop-tracking.sql`,readFileSync("docs/database/11-shop-tracking.sql"));
 writeFileSync(`${folder}/15-order-protection-and-emails.sql`,readFileSync("docs/database/15-order-protection-and-emails.sql"));
