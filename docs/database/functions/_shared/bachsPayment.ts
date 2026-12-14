@@ -148,13 +148,26 @@ export async function verifyBachsSignature(rawBody: string, header: string, secr
 const webhookEvent = z.object({
  id: z.string().regex(/^evt_[A-Za-z0-9]+$/).max(100),
  type: z.enum(["collection.succeeded","collection.failed"]),
- created_at: z.string().datetime(), organization_id: z.string().max(100).optional(),
+ created_at: z.string().datetime({ offset: true }), organization_id: z.string().max(100).optional(),
  data: z.object({
   checkout_id: z.string().regex(/^chk_[A-Za-z0-9]+$/).max(100).nullable(),
   reference: z.string().max(128).nullable(), charge_id: z.string().max(100).nullable().optional(),
   status: z.string().max(30), amount: z.string().max(50), currency: z.string().regex(/^[A-Z]{3}$/),
+  fee_bearer: z.string().max(30).nullable().optional(), processing_fee: z.string().max(50).nullable().optional(),
+  processing_fee_currency: z.string().max(10).nullable().optional(),
  }).passthrough(),
 }).passthrough();
+/** The order's share of a charge in minor units. When the customer bears the Bachs
+ * fee, Bachs adds it on top of the order total, so it is taken off before the saved
+ * total is compared. An unknown or foreign-currency fee leaves the amount unchanged,
+ * which then fails the exact-total check instead of being guessed. */
+export function orderAmountMinor(data: { amount: string; currency: string; fee_bearer?: string | null; processing_fee?: string | null; processing_fee_currency?: string | null }): number {
+ const charged = minorAmount(data.amount);
+ if (data.fee_bearer !== "customer" || data.processing_fee == null || data.processing_fee_currency !== data.currency) return charged;
+ const fee = minorAmount(data.processing_fee);
+ if (fee >= charged) throw new Error("bad_amount");
+ return charged - fee;
+}
 export interface WebhookResult { result: string; order?: PaymentOrder }
 export interface PaymentWebhookDependencies {
  secret(): string | undefined;
@@ -178,7 +191,7 @@ export function createBachsWebhookHandler(deps: PaymentWebhookDependencies, cors
   const event = webhookEvent.safeParse(json);
   if (!event.success) return reply({ error: "Invalid event." },400,cors);
   let amount: number;
-  try { amount = minorAmount(event.data.data.amount); } catch { return reply({ error: "Invalid amount." },400,cors); }
+  try { const d = event.data.data; amount = orderAmountMinor({ amount: d.amount as string, currency: d.currency as string, fee_bearer: d.fee_bearer, processing_fee: d.processing_fee, processing_fee_currency: d.processing_fee_currency }); } catch { return reply({ error: "Invalid amount." },400,cors); }
   try {
    const saved = await deps.record({
     p_event_id: event.data.id, p_event_type: event.data.type, p_event_created_at: event.data.created_at,

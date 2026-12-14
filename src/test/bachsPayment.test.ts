@@ -1,7 +1,7 @@
 import { beforeAll,describe,it,expect,vi } from "vitest";
 
 beforeAll(() => { Object.assign(window.AbortSignal,{timeout:()=>undefined}); });
-import { bachsBaseUrl,checkoutPayload,createBachsPaymentHandler,createBachsWebhookHandler,decimalAmount,minorAmount,validCheckoutUrl,verifyBachsSignature,type PaymentOrder } from "../../docs/database/functions/_shared/bachsPayment";
+import { bachsBaseUrl,checkoutPayload,createBachsPaymentHandler,createBachsWebhookHandler,decimalAmount,minorAmount,orderAmountMinor,validCheckoutUrl,verifyBachsSignature,type PaymentOrder } from "../../docs/database/functions/_shared/bachsPayment";
 import { createPaymentNotifier,paymentConfirmedEmail } from "../../docs/database/functions/_shared/externalOrderEmail";
 import { externalOrderConfig } from "../../docs/database/functions/_shared/externalOrderConfig";
 import { safeBachsCheckoutUrl } from "@/lib/bachsPayment";
@@ -90,6 +90,18 @@ describe("signed Bachs payment notifications",()=>{
   const handle=createBachsWebhookHandler({secret:()=>"fictional-webhook-secret",record,notify,nowSeconds:()=>1_800_000_000},{});
   const response=await handle(new Request("https://example.invalid",{method:"POST",body:raw,headers:{"X-Bachs-Signature-V2":header}}));
   expect(response.status).toBe(200);expect(record).toHaveBeenCalledWith(expect.objectContaining({p_amount_minor:31200000,p_currency:"NGN",p_reference:"JD-TEST"}));expect(notify).toHaveBeenCalledOnce();
+ });
+ it("accepts Bachs' real event: offset timestamp, with the customer-borne ₦2,000 fee taken off the ₦748,500 charge",async()=>{
+  const real={id:"evt_dba57040b83a69d412f3a89cba9dbf5b",type:"collection.succeeded",created_at:"2026-12-14T16:47:01.596935+00:00",data:{charge_id:"ch_Test",checkout_id:"chk_um3acz40Shdke3Tx",reference:"JD-TEST",status:"SUCCEEDED",amount:"748500.00",currency:"NGN",settlement_amount:"746500.00",processing_fee:"2000.00",processing_fee_currency:"NGN",fee_bearer:"customer"}};
+  const {raw,header}=await signedRequest(real);const record=vi.fn().mockResolvedValue({result:"paid"});
+  const handle=createBachsWebhookHandler({secret:()=>"fictional-webhook-secret",record,nowSeconds:()=>1_800_000_000},{});
+  const response=await handle(new Request("https://example.invalid",{method:"POST",body:raw,headers:{"X-Bachs-Signature-V2":header}}));
+  expect(response.status).toBe(200);expect(record).toHaveBeenCalledWith(expect.objectContaining({p_amount_minor:74650000,p_currency:"NGN"}));
+ });
+ it("never takes a fee off when the shop bears it or the fee is unknown",()=>{
+  expect(orderAmountMinor({amount:"75000.00",currency:"NGN",fee_bearer:"merchant",processing_fee:"1125.00",processing_fee_currency:"NGN"})).toBe(7500000);
+  expect(orderAmountMinor({amount:"75000.00",currency:"NGN",fee_bearer:"customer",processing_fee:null,processing_fee_currency:null})).toBe(7500000);
+  expect(orderAmountMinor({amount:"75000.00",currency:"NGN",fee_bearer:"customer",processing_fee:"5.00",processing_fee_currency:"USD"})).toBe(7500000);
  });
  it("rejects forged or stale events before any order write",async()=>{
   const {raw}=await signedRequest(event);const record=vi.fn();

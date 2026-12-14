@@ -127,3 +127,9 @@ The order is safe and no extra stock is taken. The message under Account now end
 | `not_ready` | Shipping is still to be confirmed, or the order is not accepted | Confirm the order first |
 | `no_reply` | The function could not be reached | Check that **create-payment** is deployed with `verify_jwt = false` |
 
+
+## If Bachs shows the payment as successful but the order stays "Awaiting Payment"
+
+Bachs' notification did not get accepted by `bachs-webhook`. Replace all the `bachs-webhook` code with the newest `bachs-webhook` file and deploy, then open the event in Bachs (Developer Portal → Webhooks → your endpoint) and choose **Resend**. Do not pay again.
+
+When Bachs is set so the customer bears the processing fee, Bachs adds that fee on top of the order total at its payment page. The shop accepts the payment only when the amount charged minus that fee equals the saved order total exactly.
